@@ -116,7 +116,7 @@ The SQL statements are the same whether submitted through Snowsight or SnowSQL. 
 
 ### 2.8 Visual revision — architecture and query lifecycle
 
-### 11.1 Snowflake's three-layer architecture
+### 2.8.1 Snowflake's three-layer architecture
 
 ```text
              PEOPLE / APPLICATIONS
@@ -153,7 +153,7 @@ The SQL statements are the same whether submitted through Snowsight or SnowSQL. 
 
 Remember: the diagram is conceptual. Cloud Services, compute, and storage are logically distinct layers; the platform manages their underlying infrastructure.
 
-### 11.2 Query execution lifecycle
+### 2.8.2 Query execution lifecycle
 
 ```text
 Submit SQL
@@ -300,7 +300,7 @@ Key reminder: multi-cluster scaling primarily addresses concurrency/queueing; re
 
 ### 3.11 Warehouse sizes, compute scale, and credits
 
-### 10.1 Standard Gen1 warehouse size reference
+### 3.11.1 Standard Gen1 warehouse size reference
 
 The following credit rates are for **Gen1 Standard warehouses**, for one running cluster, per full hour. They are a useful certification reference, not a universal price table for every warehouse generation/type/resource constraint. Snowflake's current documentation should be checked for the exact warehouse generation and configuration in use.
 
@@ -322,14 +322,14 @@ The following credit rates are for **Gen1 Standard warehouses**, for one running
 Snowflake documents warehouse size as the amount of compute resources available **per cluster**. Each successive size generally doubles the compute resources and Gen1 Standard credit rate. Billing is per second with a 60-second minimum each time compute is provisioned/resumed; multi-cluster cost also depends on how many clusters run and for how long.
 
 
-### 10.2 Why there is no reliable public node-count chart
+### 3.11.2 Why there is no reliable public node-count chart
 
 Do not memorize or invent a table such as “X-Small = N nodes, Small = 2N nodes.” Snowflake abstracts the underlying infrastructure and its official warehouse sizing documentation describes compute capacity and credits, not a fixed customer-visible node count for every size. Underlying implementation can vary by warehouse generation, cloud, region, and service configuration.
 
 **Exam-safe answer:** warehouse size determines the compute resources available to each cluster. The documented size progression generally doubles compute capacity and credit consumption at each step. It does not give you a guaranteed physical node count.
 
 
-### 10.3 Warehouse size versus cluster count
+### 3.11.3 Warehouse size versus cluster count
 
 These are two different dimensions:
 
@@ -361,7 +361,7 @@ Multi-cluster warehouse (X-Small, 3 active clusters)
 A multi-cluster warehouse with three X-Small clusters is not the same as one X-Large cluster. The first provides more concurrent cluster capacity; the second provides a larger single cluster. Workload behavior determines which is useful.
 
 
-### 10.4 Scale up versus scale out
+### 3.11.4 Scale up versus scale out
 
 ```text
 SCALE UP (vertical)                    SCALE OUT (horizontal)
@@ -378,7 +378,7 @@ Does not guarantee linear speedup      Does not automatically speed one query
 ```
 
 
-### 10.5 Example cost calculation
+### 3.11.5 Example cost calculation
 
 For a Gen1 Standard X-Large warehouse, the documented rate is 16 credits per full hour for one cluster.
 
@@ -389,7 +389,7 @@ For a Gen1 Standard X-Large warehouse, the documented rate is 16 credits per ful
 This is a simplified full-hour calculation. Actual billing is per second after the 60-second minimum and depends on the actual running time of each cluster.
 
 
-### 10.6 Useful warehouse SQL
+### 3.11.6 Useful warehouse SQL
 
 ```sql
 -- Create a small standard warehouse
@@ -440,7 +440,7 @@ Do not run both examples blindly in a production account. Warehouse creation and
 
 ## 4. Topic 3 — Micro-partitions, metadata, and pruning
 
-### 5.1 Micro-partitions
+### 4.1 Micro-partitions
 
 Snowflake automatically divides table data into micro-partitions. They are:
 - Immutable storage units managed by Snowflake.
@@ -450,7 +450,7 @@ Snowflake automatically divides table data into micro-partitions. They are:
 
 Users do not manually create or manage individual micro-partitions.
 
-### 5.2 Metadata and pruning
+### 4.2 Metadata and pruning
 
 Snowflake maintains metadata about micro-partitions, including value ranges such as minimum and maximum values for columns. The optimizer can use this metadata to skip partitions that cannot contain rows matching a filter.
 
@@ -471,7 +471,7 @@ Table
 
 **Partition pruning** reduces the amount of data scanned. It is not the same as an index lookup; Snowflake uses micro-partition metadata and other optimization mechanisms.
 
-### 5.3 Clustering
+### 4.3 Clustering
 
 Clustering describes how data values are organized across micro-partitions. A well-clustered table for a frequently filtered column can improve pruning.
 
@@ -479,7 +479,7 @@ A **clustering key** is an expression (or set of expressions) chosen to influenc
 
 **Automatic Clustering** is a Snowflake-managed service that can reorganize micro-partitions to maintain the desired clustering for tables with clustering keys. It consumes credits; assess benefit against maintenance cost.
 
-### 5.4 Lab — create and query sample orders
+### 4.4 Lab — create and query sample orders
 
 The e-commerce practice dataset includes customers, products, and orders. A small sample orders table was used for this lesson.
 
@@ -523,7 +523,7 @@ SELECT SYSTEM$CLUSTERING_INFORMATION(
 
 This small sample is for learning syntax and behavior. It is too small to demonstrate meaningful production clustering benefits.
 
-### 5.5 Topic 3 quiz result
+### 4.5 Topic 3 quiz result
 
 **Score: 5/5 (100%)** — passed the topic quiz.
 
@@ -531,7 +531,7 @@ This small sample is for learning syntax and behavior. It is too small to demons
 
 ### 4.6 Visual revision — micro-partition pruning
 
-### 11.3 Micro-partition pruning
+### 4.6 Micro-partition pruning
 
 ```text
 ORDERS table
