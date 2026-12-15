@@ -17,6 +17,7 @@ We will validate each objective against the current COF-C03 exam guide before ma
 - [ ] Query Profile and pruning diagnostics lab
 - [ ] Domain-end assessment (90% target)
 
+
 ## 2. Topic 1 — Snowflake architecture
 
 ### 2.1 Three major layers
@@ -110,6 +111,76 @@ The SQL statements are the same whether submitted through Snowsight or SnowSQL. 
 ### 2.7 Topic 1 quiz result
 
 **Score: 5/5 (100%)** — passed the topic quiz.
+
+
+
+### 2.8 Visual revision — architecture and query lifecycle
+
+### 11.1 Snowflake's three-layer architecture
+
+```text
+             PEOPLE / APPLICATIONS
+          Snowsight | SnowSQL | Drivers
+                       |
+                       v
+        +-------------------------------+
+        |         CLOUD SERVICES        |
+        | Login/authentication          |
+        | Access control and metadata   |
+        | Query parsing and optimization|
+        | Coordination                  |
+        +-------------------------------+
+                 |             |
+          query plan       metadata
+                 |             |
+                 v             |
+        +-------------------------------+
+        |       VIRTUAL WAREHOUSE       |
+        |       QUERY PROCESSING        |
+        |  Compute cluster(s) execute   |
+        |  SQL, DML, and supported work |
+        +-------------------------------+
+                       |
+                 reads/writes
+                       |
+                       v
+        +-------------------------------+
+        |       DATABASE STORAGE       |
+        | Compressed columnar data      |
+        | Immutable micro-partitions    |
+        +-------------------------------+
+```
+
+Remember: the diagram is conceptual. Cloud Services, compute, and storage are logically distinct layers; the platform manages their underlying infrastructure.
+
+### 11.2 Query execution lifecycle
+
+```text
+Submit SQL
+   |
+   v
+Authenticate and authorize
+   |
+   v
+Parse SQL and build query plan
+   |
+   v
+Optimizer uses metadata
+   |
+   +---- eligible persisted result cache hit? ---- Yes ---> Return result
+   |                         |
+   |                         No
+   v
+Warehouse executes query plan
+   |
+   v
+Read required micro-partitions
+   |
+   v
+Return result to client
+```
+
+
 
 ## 3. Topic 2 — Virtual warehouses
 
@@ -215,6 +286,8 @@ After connecting with a role authorized to manage the warehouse, execute the sam
 
 **Pending — not submitted.** A six-question quiz was offered, but no answers were submitted. We must complete it before recording a score.
 
+
+
 ## 4. Supplementary clarification — nodes and multi-cluster
 
 The learner completed a three-question clarification check on nodes and multi-cluster warehouses.
@@ -223,7 +296,149 @@ The learner completed a three-question clarification check on nodes and multi-cl
 
 Key reminder: multi-cluster scaling primarily addresses concurrency/queueing; resizing a warehouse addresses additional compute capacity for executing workloads. Neither guarantees a proportional speedup for every query.
 
-## 5. Topic 3 — Micro-partitions, metadata, and pruning
+
+
+### 3.11 Warehouse sizes, compute scale, and credits
+
+### 10.1 Standard Gen1 warehouse size reference
+
+The following credit rates are for **Gen1 Standard warehouses**, for one running cluster, per full hour. They are a useful certification reference, not a universal price table for every warehouse generation/type/resource constraint. Snowflake's current documentation should be checked for the exact warehouse generation and configuration in use.
+
+| Size | Relative compute scale* | Gen1 Standard credits/hour |
+|---|---:|---:|
+| X-Small | 1× | 1 |
+| Small | 2× | 2 |
+| Medium | 4× | 4 |
+| Large | 8× | 8 |
+| X-Large | 16× | 16 |
+| 2X-Large | 32× | 32 |
+| 3X-Large | 64× | 64 |
+| 4X-Large | 128× | 128 |
+| 5X-Large | 256× | 256 |
+| 6X-Large | 512× | 512 |
+
+*Relative compute scale is a simplified doubling model compared with X-Small. It does **not** mean a published number of nodes, CPUs, or physical servers. Actual query speedup is workload-dependent.*
+
+Snowflake documents warehouse size as the amount of compute resources available **per cluster**. Each successive size generally doubles the compute resources and Gen1 Standard credit rate. Billing is per second with a 60-second minimum each time compute is provisioned/resumed; multi-cluster cost also depends on how many clusters run and for how long.
+
+
+### 10.2 Why there is no reliable public node-count chart
+
+Do not memorize or invent a table such as “X-Small = N nodes, Small = 2N nodes.” Snowflake abstracts the underlying infrastructure and its official warehouse sizing documentation describes compute capacity and credits, not a fixed customer-visible node count for every size. Underlying implementation can vary by warehouse generation, cloud, region, and service configuration.
+
+**Exam-safe answer:** warehouse size determines the compute resources available to each cluster. The documented size progression generally doubles compute capacity and credit consumption at each step. It does not give you a guaranteed physical node count.
+
+
+### 10.3 Warehouse size versus cluster count
+
+These are two different dimensions:
+
+- **Size** = how much compute capacity is in each cluster.
+- **Cluster count** = how many clusters the multi-cluster warehouse can run.
+
+Conceptual illustration only — the boxes below represent clusters, not individual nodes:
+
+```text
+Single-cluster warehouse (X-Small)
++----------------------------------+
+| Warehouse                        |
+|   +--------------------------+   |
+|   | Cluster 1                |   |
+|   | X-Small compute capacity |   |
+|   +--------------------------+   |
++----------------------------------+
+
+Multi-cluster warehouse (X-Small, 3 active clusters)
++---------------------------------------------------+
+| Warehouse                                         |
+|  +----------------+ +----------------+ +--------+ |
+|  | Cluster 1      | | Cluster 2      | |Cluster3| |
+|  | X-Small        | | X-Small        | |X-Small | |
+|  +----------------+ +----------------+ +--------+ |
++---------------------------------------------------+
+```
+
+A multi-cluster warehouse with three X-Small clusters is not the same as one X-Large cluster. The first provides more concurrent cluster capacity; the second provides a larger single cluster. Workload behavior determines which is useful.
+
+
+### 10.4 Scale up versus scale out
+
+```text
+SCALE UP (vertical)                    SCALE OUT (horizontal)
+
+Before: X-Small, 1 cluster             Before: X-Small, 1 cluster
+       [ XS ]                                  [ XS ]
+
+After:  X-Large, 1 cluster             After:  X-Small, multiple clusters
+       [       XL       ]                    [ XS ] [ XS ] [ XS ]
+
+Bigger single cluster                  More clusters to serve concurrency
+May help a compute-heavy query         Helps concurrent workloads/queueing
+Does not guarantee linear speedup      Does not automatically speed one query
+```
+
+
+### 10.5 Example cost calculation
+
+For a Gen1 Standard X-Large warehouse, the documented rate is 16 credits per full hour for one cluster.
+
+- One X-Large cluster for one hour: 16 credits.
+- Two X-Large clusters for one hour: 32 credits.
+- Three X-Large clusters for one hour: 48 credits.
+
+This is a simplified full-hour calculation. Actual billing is per second after the 60-second minimum and depends on the actual running time of each cluster.
+
+
+### 10.6 Useful warehouse SQL
+
+```sql
+-- Create a small standard warehouse
+CREATE WAREHOUSE IF NOT EXISTS CERTIFICATION_WH
+  WAREHOUSE_SIZE = XSMALL
+  MIN_CLUSTER_COUNT = 1
+  MAX_CLUSTER_COUNT = 1
+  AUTO_SUSPEND = 60
+  AUTO_RESUME = TRUE
+  INITIALLY_SUSPENDED = TRUE;
+
+-- Inspect configuration
+SHOW WAREHOUSES LIKE 'CERTIFICATION_WH';
+DESCRIBE WAREHOUSE CERTIFICATION_WH;
+
+-- Scale up: change compute capacity per cluster
+ALTER WAREHOUSE CERTIFICATION_WH
+  SET WAREHOUSE_SIZE = XLARGE;
+
+-- Scale back down
+ALTER WAREHOUSE CERTIFICATION_WH
+  SET WAREHOUSE_SIZE = XSMALL;
+
+-- Suspend when finished
+ALTER WAREHOUSE CERTIFICATION_WH SUSPEND;
+```
+
+Multi-cluster configuration example (requires an edition that supports multi-cluster warehouses and appropriate privileges):
+
+```sql
+CREATE WAREHOUSE IF NOT EXISTS CONCURRENCY_WH
+  WAREHOUSE_SIZE = XSMALL
+  MIN_CLUSTER_COUNT = 1
+  MAX_CLUSTER_COUNT = 3
+  SCALING_POLICY = STANDARD
+  AUTO_SUSPEND = 60
+  AUTO_RESUME = TRUE
+  INITIALLY_SUSPENDED = TRUE;
+
+-- Inspect and then suspend when the lab is complete
+SHOW WAREHOUSES LIKE 'CONCURRENCY_WH';
+ALTER WAREHOUSE CONCURRENCY_WH SUSPEND;
+```
+
+Do not run both examples blindly in a production account. Warehouse creation and multi-cluster operation can incur credits.
+
+
+
+## 4. Topic 3 — Micro-partitions, metadata, and pruning
 
 ### 5.1 Micro-partitions
 
@@ -312,7 +527,36 @@ This small sample is for learning syntax and behavior. It is too small to demons
 
 **Score: 5/5 (100%)** — passed the topic quiz.
 
-## 6. Domain 1 — must-remember summary (living draft)
+
+
+### 4.6 Visual revision — micro-partition pruning
+
+### 11.3 Micro-partition pruning
+
+```text
+ORDERS table
+  |
+  +-- MP-1: dates Jan 01–Jan 05
+  +-- MP-2: dates Jan 06–Jan 10
+  +-- MP-3: dates Jan 11–Jan 15
+  +-- MP-4: dates Jan 16–Jan 20
+
+Query: WHERE order_date = '2025-01-08'
+  |
+  v
+Use partition metadata (min/max)
+  |
+  +-- MP-1 cannot match -> skip
+  +-- MP-2 may match     -> scan
+  +-- MP-3 cannot match -> skip
+  +-- MP-4 cannot match -> skip
+```
+
+This is an illustrative example, not a promise that every table has neatly separated date ranges. Actual pruning depends on the table's data organization, predicates, and metadata.
+
+
+
+## 5. Domain 1 — must-remember summary (living draft)
 
 This summary will be expanded and finalized only after all Domain 1 objectives and the domain assessment are complete.
 
@@ -326,7 +570,9 @@ This summary will be expanded and finalized only after all Domain 1 objectives a
 - Clustering keys are workload-dependent, not mandatory for every table.
 - Automatic Clustering can maintain clustering and consumes credits.
 
-## 7. Domain 1 — syntax cookbook (living draft)
+
+
+## 6. Domain 1 — syntax cookbook (living draft)
 
 ### Account/session context
 
@@ -371,7 +617,9 @@ DROP WAREHOUSE IF EXISTS my_wh;
 SELECT SYSTEM$CLUSTERING_INFORMATION('DB_NAME.SCHEMA_NAME.TABLE_NAME');
 ```
 
-## 8. Labs and completion record
+
+
+## 7. Labs and completion record
 
 | Lab | Interface | Status |
 |---|---|---|
@@ -381,240 +629,16 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('DB_NAME.SCHEMA_NAME.TABLE_NAME');
 | Inspect clustering information | Snowsight | Provided; execution confirmation pending |
 | Query Profile and pruning diagnosis | Snowsight | Not yet taught |
 
-## 9. Domain-end assessment
+
+
+## 8. Domain-end assessment
 
 **Not yet attempted.** We will run a fresh original exam-style assessment after finishing all Domain 1 objectives. Target: at least 90%, with explanations and remediation for every missed or guessed answer.
 
 
----
 
-# Expanded visual revision, warehouse sizing, and question bank
 
-This section was added in response to the learner's request for visual diagrams, question-and-answer explanations, and a clearer warehouse sizing reference.
-
-## 10. Warehouse sizes — compute scale, credits, and node-count clarification
-
-### 10.1 Standard Gen1 warehouse size reference
-
-The following credit rates are for **Gen1 Standard warehouses**, for one running cluster, per full hour. They are a useful certification reference, not a universal price table for every warehouse generation/type/resource constraint. Snowflake's current documentation should be checked for the exact warehouse generation and configuration in use.
-
-| Size | Relative compute scale* | Gen1 Standard credits/hour |
-|---|---:|---:|
-| X-Small | 1× | 1 |
-| Small | 2× | 2 |
-| Medium | 4× | 4 |
-| Large | 8× | 8 |
-| X-Large | 16× | 16 |
-| 2X-Large | 32× | 32 |
-| 3X-Large | 64× | 64 |
-| 4X-Large | 128× | 128 |
-| 5X-Large | 256× | 256 |
-| 6X-Large | 512× | 512 |
-
-*Relative compute scale is a simplified doubling model compared with X-Small. It does **not** mean a published number of nodes, CPUs, or physical servers. Actual query speedup is workload-dependent.*
-
-Snowflake documents warehouse size as the amount of compute resources available **per cluster**. Each successive size generally doubles the compute resources and Gen1 Standard credit rate. Billing is per second with a 60-second minimum each time compute is provisioned/resumed; multi-cluster cost also depends on how many clusters run and for how long.
-
-### 10.2 Why there is no reliable public node-count chart
-
-Do not memorize or invent a table such as “X-Small = N nodes, Small = 2N nodes.” Snowflake abstracts the underlying infrastructure and its official warehouse sizing documentation describes compute capacity and credits, not a fixed customer-visible node count for every size. Underlying implementation can vary by warehouse generation, cloud, region, and service configuration.
-
-**Exam-safe answer:** warehouse size determines the compute resources available to each cluster. The documented size progression generally doubles compute capacity and credit consumption at each step. It does not give you a guaranteed physical node count.
-
-### 10.3 Warehouse size versus cluster count
-
-These are two different dimensions:
-
-- **Size** = how much compute capacity is in each cluster.
-- **Cluster count** = how many clusters the multi-cluster warehouse can run.
-
-Conceptual illustration only — the boxes below represent clusters, not individual nodes:
-
-```text
-Single-cluster warehouse (X-Small)
-+----------------------------------+
-| Warehouse                        |
-|   +--------------------------+   |
-|   | Cluster 1                |   |
-|   | X-Small compute capacity |   |
-|   +--------------------------+   |
-+----------------------------------+
-
-Multi-cluster warehouse (X-Small, 3 active clusters)
-+---------------------------------------------------+
-| Warehouse                                         |
-|  +----------------+ +----------------+ +--------+ |
-|  | Cluster 1      | | Cluster 2      | |Cluster3| |
-|  | X-Small        | | X-Small        | |X-Small | |
-|  +----------------+ +----------------+ +--------+ |
-+---------------------------------------------------+
-```
-
-A multi-cluster warehouse with three X-Small clusters is not the same as one X-Large cluster. The first provides more concurrent cluster capacity; the second provides a larger single cluster. Workload behavior determines which is useful.
-
-### 10.4 Scale up versus scale out
-
-```text
-SCALE UP (vertical)                    SCALE OUT (horizontal)
-
-Before: X-Small, 1 cluster             Before: X-Small, 1 cluster
-       [ XS ]                                  [ XS ]
-
-After:  X-Large, 1 cluster             After:  X-Small, multiple clusters
-       [       XL       ]                    [ XS ] [ XS ] [ XS ]
-
-Bigger single cluster                  More clusters to serve concurrency
-May help a compute-heavy query         Helps concurrent workloads/queueing
-Does not guarantee linear speedup      Does not automatically speed one query
-```
-
-### 10.5 Example cost calculation
-
-For a Gen1 Standard X-Large warehouse, the documented rate is 16 credits per full hour for one cluster.
-
-- One X-Large cluster for one hour: 16 credits.
-- Two X-Large clusters for one hour: 32 credits.
-- Three X-Large clusters for one hour: 48 credits.
-
-This is a simplified full-hour calculation. Actual billing is per second after the 60-second minimum and depends on the actual running time of each cluster.
-
-### 10.6 Useful warehouse SQL
-
-```sql
--- Create a small standard warehouse
-CREATE WAREHOUSE IF NOT EXISTS CERTIFICATION_WH
-  WAREHOUSE_SIZE = XSMALL
-  MIN_CLUSTER_COUNT = 1
-  MAX_CLUSTER_COUNT = 1
-  AUTO_SUSPEND = 60
-  AUTO_RESUME = TRUE
-  INITIALLY_SUSPENDED = TRUE;
-
--- Inspect configuration
-SHOW WAREHOUSES LIKE 'CERTIFICATION_WH';
-DESCRIBE WAREHOUSE CERTIFICATION_WH;
-
--- Scale up: change compute capacity per cluster
-ALTER WAREHOUSE CERTIFICATION_WH
-  SET WAREHOUSE_SIZE = XLARGE;
-
--- Scale back down
-ALTER WAREHOUSE CERTIFICATION_WH
-  SET WAREHOUSE_SIZE = XSMALL;
-
--- Suspend when finished
-ALTER WAREHOUSE CERTIFICATION_WH SUSPEND;
-```
-
-Multi-cluster configuration example (requires an edition that supports multi-cluster warehouses and appropriate privileges):
-
-```sql
-CREATE WAREHOUSE IF NOT EXISTS CONCURRENCY_WH
-  WAREHOUSE_SIZE = XSMALL
-  MIN_CLUSTER_COUNT = 1
-  MAX_CLUSTER_COUNT = 3
-  SCALING_POLICY = STANDARD
-  AUTO_SUSPEND = 60
-  AUTO_RESUME = TRUE
-  INITIALLY_SUSPENDED = TRUE;
-
--- Inspect and then suspend when the lab is complete
-SHOW WAREHOUSES LIKE 'CONCURRENCY_WH';
-ALTER WAREHOUSE CONCURRENCY_WH SUSPEND;
-```
-
-Do not run both examples blindly in a production account. Warehouse creation and multi-cluster operation can incur credits.
-
-## 11. Visual diagrams — architecture and storage
-
-### 11.1 Snowflake's three-layer architecture
-
-```text
-             PEOPLE / APPLICATIONS
-          Snowsight | SnowSQL | Drivers
-                       |
-                       v
-        +-------------------------------+
-        |         CLOUD SERVICES        |
-        | Login/authentication          |
-        | Access control and metadata   |
-        | Query parsing and optimization|
-        | Coordination                  |
-        +-------------------------------+
-                 |             |
-          query plan       metadata
-                 |             |
-                 v             |
-        +-------------------------------+
-        |       VIRTUAL WAREHOUSE       |
-        |       QUERY PROCESSING        |
-        |  Compute cluster(s) execute   |
-        |  SQL, DML, and supported work |
-        +-------------------------------+
-                       |
-                 reads/writes
-                       |
-                       v
-        +-------------------------------+
-        |       DATABASE STORAGE       |
-        | Compressed columnar data      |
-        | Immutable micro-partitions    |
-        +-------------------------------+
-```
-
-Remember: the diagram is conceptual. Cloud Services, compute, and storage are logically distinct layers; the platform manages their underlying infrastructure.
-
-### 11.2 Query execution lifecycle
-
-```text
-Submit SQL
-   |
-   v
-Authenticate and authorize
-   |
-   v
-Parse SQL and build query plan
-   |
-   v
-Optimizer uses metadata
-   |
-   +---- eligible persisted result cache hit? ---- Yes ---> Return result
-   |                         |
-   |                         No
-   v
-Warehouse executes query plan
-   |
-   v
-Read required micro-partitions
-   |
-   v
-Return result to client
-```
-
-### 11.3 Micro-partition pruning
-
-```text
-ORDERS table
-  |
-  +-- MP-1: dates Jan 01–Jan 05
-  +-- MP-2: dates Jan 06–Jan 10
-  +-- MP-3: dates Jan 11–Jan 15
-  +-- MP-4: dates Jan 16–Jan 20
-
-Query: WHERE order_date = '2025-01-08'
-  |
-  v
-Use partition metadata (min/max)
-  |
-  +-- MP-1 cannot match -> skip
-  +-- MP-2 may match     -> scan
-  +-- MP-3 cannot match -> skip
-  +-- MP-4 cannot match -> skip
-```
-
-This is an illustrative example, not a promise that every table has neatly separated date ranges. Actual pruning depends on the table's data organization, predicates, and metadata.
-
-## 12. Topic question bank — with answers and explanations
+## 9. Domain 1 question bank — mixed-topic review
 
 These are original learning questions, not actual or leaked certification exam questions. Try answering before reading the answer.
 
@@ -708,7 +732,9 @@ D. Multi-cluster warehouses are billed only for one cluster regardless of active
 
 **Answer: B.** Warehouse compute is billed while running; each active cluster contributes based on its size and runtime. A 60-second minimum applies when compute is provisioned.
 
-## 13. Domain 1 final revision — current taught material
+
+
+## 10. Domain 1 final revision — current taught material
 
 ### Must remember
 
@@ -756,6 +782,8 @@ DESCRIBE WAREHOUSE my_wh;
 -- Clustering information
 SELECT SYSTEM$CLUSTERING_INFORMATION('DB.SCHEMA.TABLE');
 ```
+
+
 
 ## 14. Official documentation references
 
