@@ -182,6 +182,27 @@ Return result to client
 
 
 
+### 2.9 Topic 1 knowledge check — questions, answers, and explanations
+
+### Q1. Which Snowflake layer provides the compute resources that execute a SQL query?
+
+A. Database storage  
+B. Virtual warehouse  
+C. Cloud Services  
+D. Micro-partition metadata  
+
+**Answer: B — Virtual warehouse.** The warehouse supplies compute for query execution. Cloud Services coordinates and optimizes requests; storage persists table data.
+
+### Q2. A warehouse is suspended. What happens to permanent table data?
+
+A. It is deleted  
+B. It moves into the result cache  
+C. It remains stored  
+D. It is copied into Cloud Services  
+
+**Answer: C — It remains stored.** Compute lifecycle and persistent storage lifecycle are separate.
+
+
 ## 3. Topic 2 — Virtual warehouses
 
 ### 3.1 What a virtual warehouse is
@@ -286,6 +307,63 @@ After connecting with a role authorized to manage the warehouse, execute the sam
 
 **Pending — not submitted.** A six-question quiz was offered, but no answers were submitted. We must complete it before recording a score.
 
+
+
+### 3.12 Topic 2 knowledge check — questions, answers, and explanations
+
+### Q3. What does changing a warehouse from X-Small to Large represent?
+
+A. Scaling out by adding clusters  
+B. Scaling up by increasing compute per cluster  
+C. Increasing the number of databases  
+D. Rebuilding micro-partitions  
+
+**Answer: B — Scaling up.** Warehouse size controls compute resources available per cluster.
+
+### Q4. What is the main purpose of a multi-cluster warehouse?
+
+A. Make every individual query run on all clusters  
+B. Increase concurrent workload capacity and reduce queueing  
+C. Increase permanent storage  
+D. Replace Cloud Services  
+
+**Answer: B — Increase concurrency.** Multi-cluster warehouses can add clusters to handle concurrent workloads. They do not automatically parallelize one query across all clusters.
+
+### Q5. Which statement about physical node counts is safest for the SnowPro Core exam?
+
+A. Every X-Small always has exactly one node  
+B. Every size doubles the physical node count in every cloud  
+C. Snowflake publishes a fixed node count for each size and region  
+D. Warehouse size describes compute resources per cluster; a fixed physical node count should not be assumed  
+
+**Answer: D.** Snowflake documents compute sizing and credit rates, not a universal fixed node count for every warehouse size.
+
+### Q6. For Gen1 Standard warehouses, how many credits per full hour does one X-Large cluster consume?
+
+A. 4  
+B. 8  
+C. 16  
+D. 32  
+
+**Answer: C — 16 credits/hour.** The Gen1 Standard rate doubles at each successive size: X-Small 1, Small 2, Medium 4, Large 8, X-Large 16.
+
+### Q7. Which cache can allow an eligible repeated query to return results without executing the query on a warehouse?
+
+A. Persisted query result cache  
+B. Warehouse local data cache only  
+C. Micro-partition cache  
+D. Automatic Clustering  
+
+**Answer: A — Persisted query result cache.** It stores eligible query results for reuse subject to Snowflake's rules.
+
+### Q10. Which statement about warehouse billing is correct for the documented Gen1 Standard rates?
+
+A. A suspended warehouse continues consuming warehouse credits  
+B. Billing is per second, with a 60-second minimum each time compute is provisioned/resumed  
+C. All warehouse sizes cost one credit per hour  
+D. Multi-cluster warehouses are billed only for one cluster regardless of active clusters  
+
+**Answer: B.** Warehouse compute is billed while running; each active cluster contributes based on its size and runtime. A 60-second minimum applies when compute is provisioned.
 
 
 ## 4. Supplementary clarification — nodes and multi-cluster
@@ -556,6 +634,27 @@ This is an illustrative example, not a promise that every table has neatly separ
 
 
 
+### 4.6 Topic 3 knowledge check — questions, answers, and explanations
+
+### Q8. What information helps Snowflake prune micro-partitions?
+
+A. The user's browser history  
+B. Micro-partition metadata such as column value ranges  
+C. Warehouse name  
+D. The number of roles in the account  
+
+**Answer: B.** Metadata can show that a partition cannot contain values matching a predicate, allowing it to be skipped.
+
+### Q9. Which statement about clustering keys is correct?
+
+A. Every table must have one  
+B. They are mandatory to enable micro-partitioning  
+C. They can help improve pruning for suitable large-table workloads  
+D. They define the number of warehouse nodes  
+
+**Answer: C.** Clustering keys are workload-dependent and should be evaluated against maintenance cost.
+
+
 ## 5. Domain 1 — must-remember summary (living draft)
 
 This summary will be expanded and finalized only after all Domain 1 objectives and the domain assessment are complete.
@@ -635,102 +734,6 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('DB_NAME.SCHEMA_NAME.TABLE_NAME');
 
 **Not yet attempted.** We will run a fresh original exam-style assessment after finishing all Domain 1 objectives. Target: at least 90%, with explanations and remediation for every missed or guessed answer.
 
-
-
-
-## 9. Domain 1 question bank — mixed-topic review
-
-These are original learning questions, not actual or leaked certification exam questions. Try answering before reading the answer.
-
-### Q1. Which Snowflake layer provides the compute resources that execute a SQL query?
-
-A. Database storage  
-B. Virtual warehouse  
-C. Cloud Services  
-D. Micro-partition metadata  
-
-**Answer: B — Virtual warehouse.** The warehouse supplies compute for query execution. Cloud Services coordinates and optimizes requests; storage persists table data.
-
-### Q2. A warehouse is suspended. What happens to permanent table data?
-
-A. It is deleted  
-B. It moves into the result cache  
-C. It remains stored  
-D. It is copied into Cloud Services  
-
-**Answer: C — It remains stored.** Compute lifecycle and persistent storage lifecycle are separate.
-
-### Q3. What does changing a warehouse from X-Small to Large represent?
-
-A. Scaling out by adding clusters  
-B. Scaling up by increasing compute per cluster  
-C. Increasing the number of databases  
-D. Rebuilding micro-partitions  
-
-**Answer: B — Scaling up.** Warehouse size controls compute resources available per cluster.
-
-### Q4. What is the main purpose of a multi-cluster warehouse?
-
-A. Make every individual query run on all clusters  
-B. Increase concurrent workload capacity and reduce queueing  
-C. Increase permanent storage  
-D. Replace Cloud Services  
-
-**Answer: B — Increase concurrency.** Multi-cluster warehouses can add clusters to handle concurrent workloads. They do not automatically parallelize one query across all clusters.
-
-### Q5. Which statement about physical node counts is safest for the SnowPro Core exam?
-
-A. Every X-Small always has exactly one node  
-B. Every size doubles the physical node count in every cloud  
-C. Snowflake publishes a fixed node count for each size and region  
-D. Warehouse size describes compute resources per cluster; a fixed physical node count should not be assumed  
-
-**Answer: D.** Snowflake documents compute sizing and credit rates, not a universal fixed node count for every warehouse size.
-
-### Q6. For Gen1 Standard warehouses, how many credits per full hour does one X-Large cluster consume?
-
-A. 4  
-B. 8  
-C. 16  
-D. 32  
-
-**Answer: C — 16 credits/hour.** The Gen1 Standard rate doubles at each successive size: X-Small 1, Small 2, Medium 4, Large 8, X-Large 16.
-
-### Q7. Which cache can allow an eligible repeated query to return results without executing the query on a warehouse?
-
-A. Persisted query result cache  
-B. Warehouse local data cache only  
-C. Micro-partition cache  
-D. Automatic Clustering  
-
-**Answer: A — Persisted query result cache.** It stores eligible query results for reuse subject to Snowflake's rules.
-
-### Q8. What information helps Snowflake prune micro-partitions?
-
-A. The user's browser history  
-B. Micro-partition metadata such as column value ranges  
-C. Warehouse name  
-D. The number of roles in the account  
-
-**Answer: B.** Metadata can show that a partition cannot contain values matching a predicate, allowing it to be skipped.
-
-### Q9. Which statement about clustering keys is correct?
-
-A. Every table must have one  
-B. They are mandatory to enable micro-partitioning  
-C. They can help improve pruning for suitable large-table workloads  
-D. They define the number of warehouse nodes  
-
-**Answer: C.** Clustering keys are workload-dependent and should be evaluated against maintenance cost.
-
-### Q10. Which statement about warehouse billing is correct for the documented Gen1 Standard rates?
-
-A. A suspended warehouse continues consuming warehouse credits  
-B. Billing is per second, with a 60-second minimum each time compute is provisioned/resumed  
-C. All warehouse sizes cost one credit per hour  
-D. Multi-cluster warehouses are billed only for one cluster regardless of active clusters  
-
-**Answer: B.** Warehouse compute is billed while running; each active cluster contributes based on its size and runtime. A 60-second minimum applies when compute is provisioned.
 
 
 
