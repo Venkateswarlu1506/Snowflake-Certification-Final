@@ -1927,3 +1927,24 @@ Learner confirmed the lab is completed. Lab covered:
 **Remediation priorities:** append-only vs insert-only streams; update representation in standard streams; task compute options and task graph capabilities.
 
 **Topic 10 status:** Lab completed; assessment not passed yet. Do not count this topic as passed until a fresh assessment reaches at least 9/10.
+
+
+### Fresh Topic 10 assessment — PASSED
+
+**Score:** 10/10 (100%). **Status:** PASSED; exceeds the 90% completion gate.
+
+Learner responses: Q1 B, Q2 B, Q3 C, Q4 C, Q5 B, Q6 B, Q7 C, Q8 B, Q9 A/B/C, Q10 B. All correct.
+
+Answer key and explanations:
+1. **B — Track changes made to a source table.** A stream exposes change data using an offset into source-table change tracking.
+2. **B — Append-only stream.** It tracks inserted rows only.
+3. **C — DELETE plus INSERT.** An update is generally represented by the old row image as DELETE and the new row image as INSERT.
+4. **C — The offset does not advance.** A SELECT does not consume stream data; committed consuming DML advances the offset.
+5. **B — Suspended.** Newly created tasks are suspended by default.
+6. **B — ALTER TASK task_name RESUME.** RESUME enables scheduled task execution.
+7. **C — SYSTEM$STREAM_HAS_DATA().** This function checks whether a stream has change data and can be used in a task condition.
+8. **B — A COPY INTO statement.** A pipe defines the COPY INTO statement used by Snowpipe.
+9. **A, B, C.** Tasks support user-managed warehouses, Snowflake-managed serverless compute, and task graphs. They are not restricted to user-managed warehouses.
+10. **B — Pipe loads files, stream tracks table changes, task processes changes.** These are distinct responsibilities in a common ingestion/processing pipeline.
+
+**Topic 10 final status:** Lesson completed; hands-on lab completed (learner-confirmed); focused remediation cleared; fresh assessment 10/10 (100%). Topic PASSED.
