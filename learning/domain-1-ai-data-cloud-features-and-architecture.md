@@ -1414,3 +1414,60 @@ Domain 1 remains in progress. Topic quizzes below 90% require remediation/retest
 
 ### Assessment record
 Attempt 1: 7/8 (87.5%). Below the 90% completion gate. Focused retest pending.
+
+
+## Topic 2 — Virtual Warehouses: Focused Retest Attempt 1
+
+- Focused retest: 3 questions.
+- Score: 1/3 (33.3%).
+- Status: Not passed; Topic 2 remains remediation required.
+- Correct: warehouse data cache stores table data on warehouse-local storage.
+- Incorrect: persisted query result cache reuse; warehouse-local cache behavior after suspension.
+
+### Focused remediation record
+- Persisted query result cache: can return an eligible previously computed query result without re-executing the query.
+- Warehouse data cache: caches table data on warehouse-local SSD for reuse by warehouse compute.
+- Suspending a warehouse drops its local data cache; after resume it may need to warm again.
+- Do not mark Topic 2 complete until a fresh retest reaches at least 90%.
+
+## Topic 6 — Objects and Data Types: Focused Remediation
+
+### Gap 1 — Temporary versus transient tables
+
+| Feature | Temporary table | Transient table |
+|---|---|---|
+| Lifetime | Current session only | Persists until explicitly dropped |
+| On session end | Automatically dropped | Remains |
+| Fail-safe | No | No |
+| Typical use | Session-specific intermediate data | Persistent staging/intermediate data where Fail-safe is not required |
+
+Temporary is about session scope; transient is a persistent table type with no Fail-safe. Do not use the terms interchangeably.
+
+### Gap 2 — NUMBER versus FLOAT
+
+| Type | Numeric behavior | Appropriate examples |
+|---|---|---|
+| NUMBER(p,s) | Exact decimal precision and scale | Currency and exact decimal quantities |
+| FLOAT | Approximate binary floating-point | Scientific measurements and approximate calculations |
+
+For money and exact decimal arithmetic, prefer NUMBER(p,s). FLOAT is approximate and can introduce representation/rounding differences.
+
+### Topic 6 remediation check — questions and explanations
+
+1. Which table remains after the session that created it ends: TEMPORARY or TRANSIENT?
+   **Answer: TRANSIENT.** A temporary table is session-scoped and is automatically dropped when that session ends.
+
+2. Which type is appropriate for an exact currency amount such as 1250.75: NUMBER(12,2) or FLOAT?
+   **Answer: NUMBER(12,2).** NUMBER is exact decimal; FLOAT is approximate.
+
+3. A staging table must persist across sessions but does not need Fail-safe. Which type is a suitable choice: TEMPORARY, TRANSIENT, or PERMANENT?
+   **Answer: TRANSIENT.** It persists until dropped and does not have Fail-safe.
+
+4. A query needs to find rows where EMAIL is missing. Which predicate is correct?
+   **Answer: EMAIL IS NULL.** NULL is tested with IS NULL, not = NULL.
+
+5. On a standard Snowflake table, is a PRIMARY KEY generally enforced?
+   **Answer: No.** Standard-table PRIMARY KEY, UNIQUE, and FOREIGN KEY constraints are generally informational; NOT NULL and CHECK are enforced. Hybrid tables differ.
+
+### Topic 6 next step
+A fresh topic assessment is required after this focused review. Topic 6 remains at 6/8 (75%) until the learner submits and passes a new assessment with at least 90%.
