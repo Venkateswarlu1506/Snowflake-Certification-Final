@@ -1540,3 +1540,11 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 
 **Status:** Topic 7 passed. The earlier 5/6 first attempt and 3/3 focused remediation remain part of the learning record; this fresh comprehensive assessment is the completion result.
 
+
+
+## Domain 1 progress update — Topic 7 complete
+
+| Topic | Latest completion result | Status |
+|---|---:|---|
+| Topic 7 — Tools, interfaces, connectors, and Snowpark | Comprehensive assessment 10/10 (100%); focused remediation 3/3 | Passed |
+
