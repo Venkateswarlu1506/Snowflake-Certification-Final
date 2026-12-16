@@ -1588,3 +1588,7 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 
 **Section status:** Knowledge check passed. Next: Snowflake Notebooks and Streamlit in Snowflake.
 
+
+
+**Lab completion update:** Learner requested that the `CUSTOMER_FEATURES` SQL feature-view lab be marked completed. Status updated to completed at learner request.
+
