@@ -13,7 +13,7 @@ We will validate each objective against the current COF-C03 exam guide before ma
 - [x] Warehouse cache vs persisted query result cache
 - [x] Nodes, clusters, and multi-cluster warehouse concept
 - [x] Micro-partitions, metadata, and partition pruning
-- [ ] Complete remaining Domain 1 objectives
+- [x] Snowflake editions and feature availability\n- [ ] Complete remaining Domain 1 objectives
 - [x] Clustering depth, Query Profile concepts, and pruning diagnostics walkthrough
 - [ ] Domain-end assessment (90% target)
 
@@ -873,7 +873,155 @@ The Snowsight and SnowSQL instructions have been provided. Actual execution by t
 
 ---
 
-## 5. Domain 1 — must-remember summary (living draft)
+## 5. Topic 5 — Snowflake editions and feature availability
+
+### 5.1 Edition overview
+
+Snowflake editions provide different levels of platform capabilities, security, availability, and isolation.
+
+1. **Standard:** Core Snowflake platform capabilities and foundational security.
+2. **Enterprise:** Adds advanced capabilities, including multi-cluster warehouses and selected performance features.
+3. **Business Critical:** Adds enhanced security and data protection capabilities for sensitive workloads, plus business continuity features.
+4. **Virtual Private Snowflake (VPS):** A separate Snowflake environment designed to provide a higher level of isolation.
+
+This is an exam-oriented summary, not a complete feature entitlement matrix. Feature availability can have additional configuration, cloud, region, and account prerequisites. Verify the current Snowflake documentation for a specific feature.
+
+### 5.2 Important edition distinctions
+
+| Capability | Minimum edition commonly tested |
+|---|---|
+| Multi-cluster warehouses | Enterprise |
+| Materialized views | Enterprise |
+| Search Optimization Service | Enterprise |
+| Query Acceleration Service | Enterprise |
+| Enhanced security/data protection capabilities | Business Critical |
+| Failover/failback capabilities | Business Critical |
+| Separate isolated Snowflake environment | VPS |
+
+Treat this as a focused study comparison, not a substitute for the current official feature matrix. Do not infer that every advanced feature has identical prerequisites.
+
+### 5.3 Scenario-based understanding
+
+- A workload needs multi-cluster warehouses for concurrency: Enterprise or higher.
+- An organization needs enhanced protection for sensitive workloads: Business Critical or VPS, subject to applicable feature and compliance requirements.
+- An organization needs a separate isolated Snowflake environment: VPS.
+- A business continuity design requires failover/failback capabilities: Business Critical or VPS, with the appropriate replication/failover configuration.
+
+### 5.4 Conceptual edition progression
+
+```text
+Standard
+   |
+   | Adds advanced enterprise features
+   v
+Enterprise
+   |
+   | Adds enhanced protection and
+   | business continuity capabilities
+   v
+Business Critical
+   |
+   | Separate isolated environment
+   v
+Virtual Private Snowflake (VPS)
+```
+
+This is a conceptual comparison of capabilities, not an automatic account-upgrade process.
+
+### 5.5 Snowsight hands-on lab — identify account edition
+
+Inspect account information in Snowsight. Depending on your role and account setup, the organization usage view may also be available:
+
+```sql
+SELECT
+  ACCOUNT_NAME,
+  EDITION
+FROM SNOWFLAKE.ORGANIZATION_USAGE.ACCOUNTS
+WHERE ACCOUNT_NAME = CURRENT_ACCOUNT();
+```
+
+The view requires appropriate privileges. If access is denied, use the account details shown in Snowsight or ask an account administrator. Do not assume a permission error means the account has no edition.
+
+### 5.6 SnowSQL hands-on lab
+
+SnowSQL can submit the same SQL after connecting with a role authorized to read the organization usage view:
+
+```sql
+SELECT
+  ACCOUNT_NAME,
+  EDITION
+FROM SNOWFLAKE.ORGANIZATION_USAGE.ACCOUNTS
+WHERE ACCOUNT_NAME = CURRENT_ACCOUNT();
+```
+
+The client does not change the edition or feature entitlements; these are account-level platform properties.
+
+### 5.7 Exam traps and key takeaways
+
+- Multi-cluster warehouses are an Enterprise Edition capability and are available in higher editions.
+- VPS is a separate isolated Snowflake environment, not a warehouse size.
+- Business Critical focuses on enhanced security/data protection and business continuity capabilities.
+- Materialized views and selected performance features have Enterprise-level edition requirements.
+- Do not assume that edition alone enables a feature: configuration, privileges, cloud/region availability, and service-specific requirements may also apply.
+
+### 5.8 Topic 5 quiz — questions, answers, and explanations
+
+**Assessment result: 5/5 (100%) — passed.** All five answers were correct.
+
+#### Q1. Which edition first supports multi-cluster virtual warehouses?
+
+A. Standard  
+B. Enterprise  
+C. Business Critical only  
+D. VPS only  
+
+**Answer: B — Enterprise.** Multi-cluster warehouses are available in Enterprise Edition and higher.
+
+#### Q2. Which edition is designed for organizations needing enhanced data protection for sensitive workloads?
+
+A. Standard  
+B. Enterprise  
+C. Business Critical  
+D. None  
+
+**Answer: C — Business Critical.** Business Critical adds enhanced security and data protection capabilities beyond Enterprise.
+
+#### Q3. Which option provides a separate Snowflake environment isolated from other Snowflake accounts?
+
+A. Standard  
+B. Enterprise  
+C. Business Critical  
+D. VPS  
+
+**Answer: D — VPS.** Virtual Private Snowflake provides a separate environment with a higher level of isolation.
+
+#### Q4. Which editions support failover and failback?
+
+A. Standard only  
+B. Enterprise only  
+C. Business Critical and VPS  
+D. All editions  
+
+**Answer: C — Business Critical and VPS.** These editions support the relevant business continuity capabilities when configured appropriately.
+
+#### Q5. A company wants materialized views. What is the minimum edition in the current feature matrix?
+
+A. Standard  
+B. Enterprise  
+C. Business Critical  
+D. VPS  
+
+**Answer: B — Enterprise.** Materialized views are an Enterprise-level capability and are available in higher editions.
+
+**Score: 5/5 (100%).** No remediation required for this topic.
+
+### 5.9 Lab completion status
+
+The account-edition inspection steps have been provided. Actual execution and the edition observed in the learner's account have not yet been confirmed.
+
+---
+
+## 6. Domain 1 — must-remember summary (living draft)
 
 This summary will be expanded and finalized only after all Domain 1 objectives and the domain assessment are complete.
 
@@ -889,7 +1037,7 @@ This summary will be expanded and finalized only after all Domain 1 objectives a
 
 
 
-## 6. Domain 1 — syntax cookbook (living draft)
+## 7. Domain 1 — syntax cookbook (living draft)
 
 ### Account/session context
 
@@ -936,19 +1084,19 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('DB_NAME.SCHEMA_NAME.TABLE_NAME');
 
 
 
-## 7. Labs and completion record
+## 8. Labs and completion record
 
 | Lab | Interface | Status |
 |---|---|---|
 | Inspect account/session context and Snowflake objects | Snowsight / SnowSQL | Provided; execution confirmation pending |
 | Create, resize, suspend, and resume a warehouse | Snowsight / SnowSQL | Provided; execution confirmation pending |
 | Create/query e-commerce orders table | Snowsight | Provided; execution confirmation pending |
-| Inspect clustering information | Snowsight | Provided; execution confirmation pending |
+| Inspect clustering information | Snowsight | Provided; execution confirmation pending |\n| Inspect account edition | Snowsight / SnowSQL | Provided; execution confirmation pending |
 | Query Profile and pruning diagnosis | Snowsight | Not yet taught |
 
 
 
-## 8. Domain-end assessment
+## 9. Domain-end assessment
 
 **Not yet attempted.** We will run a fresh original exam-style assessment after finishing all Domain 1 objectives. Target: at least 90%, with explanations and remediation for every missed or guessed answer.
 
