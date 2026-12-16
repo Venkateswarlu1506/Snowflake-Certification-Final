@@ -1667,3 +1667,32 @@ These commands inspect account objects and may return no rows when no Iceberg ta
 **Remediation outcome:** The previously weak caching concepts are now cleared by a fresh full assessment. Persisted query result cache stores reusable query results; warehouse data cache stores table data locally on warehouse compute. Warehouse suspension drops the local data cache.
 
 **Topic 2 status:** PASSED — fresh assessment 10/10 (100%). The earlier 7/8 attempt and 1/3 focused retest remain in the learning history; this fresh assessment is the completion result.
+
+
+## COF-C03 Domain 1 — Objective coverage audit (16 December 2026)
+
+**Reference:** Snowflake's current COF-C03 certification page describes the exam as validating use of the Snowflake AI Data Cloud architecture, account and warehouse management, loading/unloading/transformation, structured/semi-structured/unstructured data, performance monitoring/optimization, data collaboration/protection, and connectivity. The official page links the current exam study guide. The detailed guide content is not fully exposed in the public page text retrieved for this audit, so this checklist is a conservative learning-coverage map, not a verbatim reproduction of every scored objective. Confirm against the downloadable official COF-C03 Study Guide before exam registration. Official page: https://learn.snowflake.com/en/certifications/snowpro-core-c03/
+
+### Coverage confirmed in lessons and assessments
+
+- [x] Core AI Data Cloud architecture and the storage, compute, and Cloud Services layers.
+- [x] Virtual warehouses: sizing, scale-up vs scale-out, multi-cluster, auto-suspend/resume, scaling policies, cache distinctions, and credit concepts.
+- [x] Micro-partitions, metadata, pruning, clustering concepts, and Query Profile fundamentals.
+- [x] Snowflake editions and feature availability (lesson/quiz).
+- [x] Database/schema/table hierarchy; table and view concepts; common data types; standard, transient, temporary, and external table distinctions.
+- [x] Snowsight, SnowSQL, Snowflake CLI distinction, connectors/drivers, SnowCD, and Snowpark concepts.
+- [x] Cortex AI, Snowflake ML, Notebooks, Streamlit in Snowflake, Git integration, and Apache Iceberg (modern platform sections; some feature details may be supplementary depending on the exam guide).
+- [x] Topic 2 fresh virtual warehouse assessment passed 10/10 (100%).
+
+### Remaining coverage to teach or explicitly verify before the Domain 1 final assessment
+
+- [ ] Complete catalog/object types not yet taught in a structured, assessed lesson: sequences; UDFs and UDTFs; stored procedures; streams; tasks; pipes. Some of these also overlap with loading, transformation, and automation domains; teach them in the domain where the current official guide places them and cross-reference here where appropriate.
+- [ ] Clarify Snowflake platform/data-cloud ecosystem concepts and native collaboration/discovery surfaces only to the extent the current COF-C03 guide includes them; avoid duplicating Domain 5 material.
+- [ ] Confirm whether data storage monitoring, storage usage views, and additional object/catalog metadata are scored Domain 1 objectives or better mapped to another domain using the current official guide.
+- [ ] Review any specific Domain 1 objective wording/feature list in the downloadable official COF-C03 Study Guide before declaring coverage complete.
+
+### Audit conclusion
+
+**Domain 1 is not yet ready for its final assessment.** Topic quizzes passed so far are evidence of topic-level learning, not proof that every current COF-C03 Domain 1 objective has been covered. We will first teach and assess the missing object/catalog concepts, verify the remaining items against the official study guide, then run the fresh Domain 1 assessment. Keep modern feature coverage clearly labelled as exam-core only where the official guide confirms it; otherwise treat it as supplementary platform knowledge.
+
+**Official certification reference:** https://learn.snowflake.com/en/certifications/snowpro-core-c03/
