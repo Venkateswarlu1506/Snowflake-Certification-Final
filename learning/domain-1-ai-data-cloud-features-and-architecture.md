@@ -1568,3 +1568,23 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 
 **Section status:** Complete. Next section: Snowflake ML.
 
+
+
+## Topic 8 — Section 2: Snowflake ML
+
+**Coverage:** ML lifecycle; feature engineering; Feature Store; Model Registry; Notebooks; ML Jobs; ML Observability; Snowpark ML Python workflow; inference.
+
+**Knowledge check:** 5/5 (100%) — passed.
+
+| Question | Correct answer | Explanation |
+|---|---|---|
+| 1 | B — Feature Store | Manages reusable feature definitions and values. |
+| 2 | C — Model Registry | Stores and manages trained model versions, metrics, and metadata. |
+| 3 | B — Inference | Applies a trained model to new input data to make predictions. |
+| 4 | A — Feature engineering | Transforms raw data into useful model input variables. |
+| 5 | B — ML Observability | Monitors deployed model behavior and drift. |
+
+**Lab status:** SQL feature-view lab was provided. Execution has not yet been explicitly confirmed by the learner.
+
+**Section status:** Knowledge check passed. Next: Snowflake Notebooks and Streamlit in Snowflake.
+
