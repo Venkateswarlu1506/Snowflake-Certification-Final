@@ -1,7 +1,7 @@
 # Domain 1 — Snowflake AI Data Cloud Features and Architecture
 
 **Status:** In progress  
-**Current coverage:** Snowflake architecture; virtual warehouses; nodes and multi-cluster warehouses; micro-partitions and pruning.  
+**Current coverage:** Snowflake architecture; virtual warehouses; nodes and multi-cluster warehouses; micro-partitions and pruning; clustering depth and Query Profile diagnostics.  
 **Pending:** Continue the official COF-C03 objective checklist, diagnostics/Query Profile, remaining architecture and platform concepts, topic quizzes, and full domain assessment.
 
 ## 1. Domain learning checklist
@@ -14,7 +14,7 @@ We will validate each objective against the current COF-C03 exam guide before ma
 - [x] Nodes, clusters, and multi-cluster warehouse concept
 - [x] Micro-partitions, metadata, and partition pruning
 - [ ] Complete remaining Domain 1 objectives
-- [ ] Query Profile and pruning diagnostics lab
+- [x] Clustering depth, Query Profile concepts, and pruning diagnostics walkthrough
 - [ ] Domain-end assessment (90% target)
 
 
@@ -655,6 +655,224 @@ D. They define the number of warehouse nodes
 **Answer: C.** Clustering keys are workload-dependent and should be evaluated against maintenance cost.
 
 
+## 4. Topic 4 — Clustering depth, Query Profile, and pruning diagnostics
+
+### 4.1 Why clustering matters
+
+Snowflake automatically organizes table data into micro-partitions. It records metadata about values in those micro-partitions and can use that metadata to skip partitions that cannot contain rows matching a query predicate.
+
+Clustering becomes relevant when a large table's natural data organization does not support effective pruning for common query patterns. For example, if workloads frequently filter on ORDER_DATE, organizing data more effectively around ORDER_DATE can reduce the number of micro-partitions scanned.
+
+A clustering key can influence data organization for suitable workloads. It is not a traditional row-level index and is not necessary for every table.
+
+### 4.2 Clustering depth and overlap
+
+Clustering depth is a measure of the overlap of micro-partition value ranges for the specified clustering columns.
+
+Conceptual illustration:
+
+```text
+LOWER OVERLAP — generally better pruning potential
+
+MP-1: [ 1 -------- 10 ]
+MP-2:              [ 11 ------- 20 ]
+MP-3:                           [ 21 ------- 30 ]
+
+HIGHER OVERLAP — potentially more partitions scanned
+
+MP-1: [ 1 ---------------------- 30 ]
+MP-2:       [ 5 ---------------- 35 ]
+MP-3:            [ 8 ------------------- 40 ]
+```
+
+- Lower clustering depth generally indicates less overlap.
+- Higher clustering depth generally indicates more overlap.
+- Depth is not the same as the number of micro-partitions.
+- Lower depth does not guarantee every query will be faster.
+- Choose clustering columns based on actual filter/join patterns and table characteristics.
+
+### 4.3 Inspect clustering information
+
+Snowsight and SnowSQL:
+
+```sql
+USE DATABASE CERTIFICATION_DB;
+USE SCHEMA ECOMMERCE;
+
+SELECT SYSTEM$CLUSTERING_INFORMATION(
+  'ORDERS',
+  '(ORDER_DATE)'
+);
+
+SELECT SYSTEM$CLUSTERING_INFORMATION(
+  'ORDERS',
+  '(CUSTOMER_ID, ORDER_DATE)'
+);
+```
+
+The function returns clustering information, including depth and overlap details. Interpret the output in the context of table size, data distribution, and workload. The sample e-commerce table has only eight rows, so it is too small to demonstrate meaningful production clustering benefits.
+
+### 4.4 Query Profile and pruning diagnostics
+
+Query Profile in Snowsight shows the operators used to execute a query. For table scans, inspect:
+
+- **Partitions scanned:** micro-partitions accessed by the scan.
+- **Partitions total:** total micro-partitions considered by that scan.
+- **Bytes scanned:** data read by the query.
+- **Rows produced:** rows output by an operator.
+- **Operator time:** where execution time is spent.
+
+A useful diagnostic calculation is:
+
+```text
+Pruning ratio = 1 - (Partitions scanned / Partitions total)
+```
+
+Example: if a table scan accesses 100 of 1,000 partitions:
+
+```text
+1 - (100 / 1,000) = 0.90 = 90% not scanned
+```
+
+This is a diagnostic calculation, not an official Snowflake performance score. Always compare like-for-like queries and consider bytes scanned, rows returned, execution time, cache effects, and workload conditions.
+
+### 4.5 Snowsight hands-on lab
+
+Run a baseline query:
+
+```sql
+SELECT *
+FROM CERTIFICATION_DB.ECOMMERCE.ORDERS
+WHERE ORDER_DATE >= '2025-01-01'
+  AND ORDER_DATE <  '2025-02-01';
+```
+
+Then:
+1. Open Query History in Snowsight.
+2. Select the query just executed.
+3. Open Query Profile.
+4. Locate the TableScan operator.
+5. Record partitions scanned and partitions total.
+6. Note bytes scanned and execution time.
+7. Calculate the approximate pruning ratio using the formula above, where the scan exposes the required values.
+
+The sample table is tiny, so this lab teaches where to inspect metrics; it is not a meaningful performance benchmark.
+
+### 4.6 SnowSQL hands-on lab
+
+```sql
+USE WAREHOUSE CERTIFICATION_WH;
+USE DATABASE CERTIFICATION_DB;
+USE SCHEMA ECOMMERCE;
+
+SELECT COUNT(*)
+FROM ORDERS
+WHERE ORDER_DATE >= '2025-01-01'
+  AND ORDER_DATE <  '2025-02-01';
+
+SELECT SYSTEM$CLUSTERING_INFORMATION(
+  'ORDERS',
+  '(ORDER_DATE)'
+);
+
+SELECT
+  QUERY_ID,
+  QUERY_TEXT,
+  EXECUTION_STATUS,
+  TOTAL_ELAPSED_TIME,
+  BYTES_SCANNED
+FROM TABLE(
+  INFORMATION_SCHEMA.QUERY_HISTORY(
+    END_TIME_RANGE_START => DATEADD('hour', -1, CURRENT_TIMESTAMP()),
+    RESULT_LIMIT => 20
+  )
+)
+ORDER BY START_TIME DESC;
+```
+
+Query Profile's graphical operator view is available in Snowsight. SnowSQL can submit SQL and query history statements, but it does not provide the same graphical profile visualization.
+
+### 4.7 Exam traps and key takeaways
+
+| Concept | Exam reminder |
+|---|---|
+| Clustering depth | Measures micro-partition overlap for clustering columns |
+| Lower depth | Generally means less overlap and better pruning potential |
+| Partition pruning | Skips partitions that cannot satisfy a predicate |
+| Query Profile | Shows execution operators and scan statistics |
+| Partitions scanned | Partitions accessed by a table scan |
+| Partitions total | Total partitions in that table scan |
+| Clustering key | Can help organize data for common access patterns; not an index |
+| Automatic Clustering | Snowflake-managed reclustering for eligible clustered tables; consumes credits |
+
+**Exam trap:** A clustering key does not create a traditional B-tree index. Snowflake uses micro-partition metadata and pruning. A clustering key also does not guarantee that every query will become faster.
+
+### 4.8 Topic 4 quiz — questions, answers, and explanations
+
+**Assessment result: 6/6 (100%) — passed.** All six answers were correct.
+
+#### Q1. What does clustering depth primarily indicate?
+
+A. Number of rows in a table  
+B. Degree of micro-partition overlap  
+C. Number of warehouse clusters  
+D. Query execution time  
+
+**Answer: B — Degree of micro-partition overlap.** Clustering depth indicates how much micro-partition value ranges overlap for the specified clustering columns.
+
+#### Q2. Generally, which clustering depth is preferable?
+
+A. Lower depth  
+B. Higher depth  
+C. Exactly 100  
+D. Depth has no relationship to overlap  
+
+**Answer: A — Lower depth.** Lower depth generally means less overlap and better pruning potential.
+
+#### Q3. What does micro-partition pruning do?
+
+A. Deletes unused partitions  
+B. Skips partitions that cannot contain matching rows  
+C. Resizes the warehouse  
+D. Creates indexes  
+
+**Answer: B — Skips partitions that cannot contain matching rows.** Snowflake uses micro-partition metadata to avoid scanning partitions that cannot satisfy a filter.
+
+#### Q4. Which tool helps inspect query operators and partitions scanned?
+
+A. COPY INTO  
+B. Query Profile  
+C. CREATE ROLE  
+D. PUT  
+
+**Answer: B — Query Profile.** Query Profile exposes the execution plan and operator-level statistics, including scan information.
+
+#### Q5. A query scans 200 of 1,000 partitions. What percentage were pruned?
+
+A. 20%  
+B. 40%  
+C. 80%  
+D. 90%  
+
+**Answer: C — 80%.** Pruned percentage = 1 − (200 / 1,000) = 80%.
+
+#### Q6. Which statement about clustering keys is correct?
+
+A. They create traditional B-tree indexes  
+B. They guarantee every query becomes faster  
+C. They can improve micro-partition organization for common filter patterns  
+D. They replace virtual warehouses  
+
+**Answer: C.** Clustering keys can improve pruning for suitable workloads, but they do not guarantee faster queries and can incur maintenance costs.
+
+**Score: 6/6 (100%).** No remediation required for this topic.
+
+### 4.9 Lab completion status
+
+The Snowsight and SnowSQL instructions have been provided. Actual execution by the learner has not yet been confirmed; do not mark the labs as completed until confirmed.
+
+---
+
 ## 5. Domain 1 — must-remember summary (living draft)
 
 This summary will be expanded and finalized only after all Domain 1 objectives and the domain assessment are complete.
@@ -665,7 +883,7 @@ This summary will be expanded and finalized only after all Domain 1 objectives a
 - Auto-suspend controls idle shutdown; auto-resume starts a suspended warehouse when needed.
 - Persisted query result cache and warehouse data cache are different mechanisms.
 - Snowflake automatically stores table data in immutable, compressed, columnar micro-partitions.
-- Micro-partition metadata supports pruning; pruning skips partitions that cannot satisfy a predicate.
+- Micro-partition metadata supports pruning; pruning skips partitions that cannot satisfy a predicate.\n- Clustering depth describes micro-partition overlap; Query Profile helps diagnose scan and execution behavior.
 - Clustering keys are workload-dependent, not mandatory for every table.
 - Automatic Clustering can maintain clustering and consumes credits.
 
