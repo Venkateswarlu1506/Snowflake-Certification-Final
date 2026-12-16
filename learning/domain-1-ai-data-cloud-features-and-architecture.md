@@ -529,7 +529,7 @@ Do not run both examples blindly in a production account. Warehouse creation and
 
 
 
-## 4. Topic 3 — Micro-partitions, metadata, and pruning
+## 3. Topic 3 — Micro-partitions, metadata, and pruning
 
 ### 4.1 Micro-partitions
 
@@ -1037,7 +1037,7 @@ The account-edition inspection steps have been provided. Actual execution and th
 ---
 
 
-## 11. Topic 6 — Databases, schemas, tables, views, and data types
+## 6. Topic 6 — Databases, schemas, tables, views, and data types
 
 ### Object hierarchy
 Account → Database → Schema → Objects (tables, views, stages, and other schema objects).
@@ -1150,7 +1150,7 @@ A standard view is not a materialized view; temporary is session-scoped while tr
 
 ---
 
-## 12. Topic 7 — Snowflake tools, interfaces, connectors, drivers, and Snowpark
+## 7. Topic 7 — Snowflake tools, interfaces, connectors, drivers, and Snowpark
 
 ### Connectivity landscape
 Users and applications interact with Snowflake through Snowsight, command-line tools, language connectors, and database drivers. These are client access methods, not replacements for Snowflake storage, compute, or Cloud Services layers.
@@ -1608,7 +1608,7 @@ Answer key and explanations:
 **Topic 10 final status:** Lesson completed; hands-on lab completed (learner-confirmed); focused remediation cleared; fresh assessment 10/10 (100%). Topic PASSED.
 
 
-## 6. Domain 1 — must-remember summary (living draft)
+## Domain 1 — must-remember summary
 
 This summary will be expanded and finalized only after all Domain 1 objectives and the domain assessment are complete.
 
@@ -1625,7 +1625,7 @@ This summary will be expanded and finalized only after all Domain 1 objectives a
 
 
 
-## 7. Domain 1 — syntax cookbook (living draft)
+## Domain 1 — syntax cookbook
 
 ### Account/session context
 
@@ -1673,7 +1673,7 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('DB_NAME.SCHEMA_NAME.TABLE_NAME');
 
 
 
-## 8. Labs and completion record
+## Domain 1 — labs and completion record
 
 | Lab | Interface | Status |
 |---|---|---|
@@ -1686,7 +1686,7 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('DB_NAME.SCHEMA_NAME.TABLE_NAME');
 
 
 
-## 9. Domain-end assessment
+## Domain 1 — domain-end assessment
 
 **Not yet attempted.** We will run a fresh original exam-style assessment after finishing all Domain 1 objectives. Target: at least 90%, with explanations and remediation for every missed or guessed answer.
 
@@ -1694,7 +1694,7 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('DB_NAME.SCHEMA_NAME.TABLE_NAME');
 
 
 
-## 10. Domain 1 final revision — current taught material
+## Domain 1 — final revision and syntax quick reference
 
 ### Must remember
 
@@ -1746,7 +1746,7 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('DB.SCHEMA.TABLE');
 
 
 
-## 14. Official documentation references
+## Official documentation references
 
 - [Overview of warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview)
 - [Warehouse sizing and query performance](https://docs.snowflake.com/en/user-guide/performance-query-warehouse-size)
