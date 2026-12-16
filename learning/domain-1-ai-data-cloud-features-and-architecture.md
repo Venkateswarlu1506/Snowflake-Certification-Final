@@ -1809,3 +1809,121 @@ All answers correct.
 | 8 | B — Scalar UDF | A reusable calculation used inside a SELECT expression is a scalar UDF use case. |
 
 **Topic 9 status:** PASSED — lab completed; assessment 8/8 (100%). Continue with the remaining coverage topics before the Domain 1 final assessment.
+
+
+## Topic 10 — Streams, Tasks and Pipes
+
+**Learner lab status:** COMPLETED — learner confirmed hands-on lab completion.
+**Initial assessment:** 7/10 (70%) — NOT YET PASSED. Completion target is at least 90%; for this 10-question assessment, 9/10 is required. Remediation and a fresh retest are required before marking the topic passed.
+
+### Lesson summary
+
+#### Streams — change data capture
+
+A stream exposes change data from a source table using an offset/bookmark into the source table's change-tracking history; it is not a separate permanent copy of all changed rows.
+
+- Standard stream: tracks inserts, updates and deletes.
+- Append-only stream: tracks inserted rows only.
+- Insert-only stream: designed for insert-only sources, commonly external tables.
+- Metadata columns include METADATA$ACTION, METADATA$ISUPDATE and METADATA$ROW_ID.
+- An update is generally represented as a DELETE record for the old row and an INSERT record for the new row; METADATA$ISUPDATE identifies update-related records.
+- A normal SELECT from a stream does not advance its offset. A committed DML transaction that consumes stream data advances the offset.
+- Stream change availability depends on source-table change tracking and retention; a stream is not an unlimited historical change log.
+
+Example:
+```sql
+CREATE STREAM ORDERS_STREAM ON TABLE ORDERS;
+SELECT * FROM ORDERS_STREAM;
+```
+
+Append-only example:
+```sql
+CREATE STREAM ORDERS_APPEND_STREAM
+ON TABLE ORDERS APPEND_ONLY = TRUE;
+```
+
+#### Tasks — SQL automation
+
+Tasks execute SQL on a schedule, when a condition is met, or as part of a task graph.
+
+- Newly created tasks are suspended by default; use ALTER TASK ... RESUME to enable scheduled execution.
+- Use ALTER TASK ... SUSPEND to suspend future scheduled execution.
+- Tasks can use a user-managed virtual warehouse or Snowflake-managed serverless compute.
+- Task graphs express dependencies between tasks.
+- A conditional task can use SYSTEM$STREAM_HAS_DATA('stream_name') to test for stream data.
+
+Example:
+```sql
+CREATE OR REPLACE TASK PROCESS_CHANGED_ORDERS
+  WAREHOUSE = CERTIFICATION_WH
+  SCHEDULE = '1 MINUTE'
+  WHEN SYSTEM$STREAM_HAS_DATA('ORDERS_STREAM')
+AS
+  INSERT INTO ORDERS_AUDIT
+  SELECT ORDER_ID, STATUS, METADATA$ACTION, METADATA$ISUPDATE
+  FROM ORDERS_STREAM;
+
+ALTER TASK PROCESS_CHANGED_ORDERS RESUME;
+```
+
+Serverless tasks use Snowflake-managed compute and do not specify a user-managed WAREHOUSE property. USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE can be used as an initial sizing hint for serverless task compute.
+
+#### Pipes and Snowpipe — continuous file ingestion
+
+A pipe is a Snowflake object that defines a COPY INTO statement for Snowpipe. Snowpipe provides continuous, serverless file ingestion from supported cloud storage using event notifications or REST-based ingestion.
+
+Example pattern:
+```sql
+CREATE PIPE ORDERS_PIPE
+  AUTO_INGEST = TRUE
+AS
+COPY INTO ORDERS
+FROM @ORDERS_STAGE
+FILE_FORMAT = (TYPE = CSV SKIP_HEADER = 1);
+```
+
+AUTO_INGEST requires appropriate cloud event-notification configuration, storage integration, permissions and stage configuration; the pipe statement alone does not configure all cloud-side prerequisites.
+
+Useful inspection commands:
+```sql
+SHOW PIPES;
+SELECT SYSTEM$PIPE_STATUS('ORDERS_PIPE');
+ALTER PIPE ORDERS_PIPE REFRESH;
+```
+
+Snowpipe uses Snowflake-managed serverless ingestion compute rather than requiring a user-managed warehouse for its standard ingestion execution.
+
+#### Combined architecture
+
+Cloud storage -> Snowpipe/pipe loads files -> target table -> stream exposes table changes -> conditional/scheduled task executes transformation SQL -> downstream target/analytics table.
+
+Keep the roles distinct: pipe loads files, stream tracks changes, task executes SQL.
+
+### Hands-on lab record
+
+Learner confirmed the lab is completed. Lab covered:
+- Creating ORDERS_CDC_LAB and ORDERS_CDC_STREAM.
+- Inserting rows and inspecting stream metadata.
+- Updating a row and observing update-related DELETE/INSERT records.
+- Consuming stream changes into ORDERS_CDC_AUDIT.
+- Creating and inspecting a suspended conditional task.
+- Exploring stages and pipes with SHOW STAGES and SHOW PIPES.
+
+### Initial assessment — 7/10 (70%), remediation required
+
+| Q | Learner answer | Correct answer | Explanation |
+|---|---|---|---|
+| 1 | B | B — Track changes made to a source table | A stream exposes change data using a source-table offset. |
+| 2 | C | B — Append-only | Append-only streams track inserted rows only. Insert-only streams are designed for insert-only sources, commonly external tables. |
+| 3 | A | C — DELETE and INSERT records | An update is generally represented by the old row image as DELETE and the new row image as INSERT; metadata identifies update-related records. |
+| 4 | B | B — Committed consuming DML transaction | A SELECT does not advance the stream offset; committed DML that consumes changes does. |
+| 5 | C | C — Suspended | New tasks are created suspended. |
+| 6 | B | B — ALTER TASK ... RESUME | RESUME enables the task. |
+| 7 | C | C — Snowpipe | Snowpipe supports continuous file ingestion. |
+| 8 | B | B — COPY INTO statement | A pipe defines the COPY INTO loading statement. |
+| 9 | B | A, B, C | Tasks can use user-managed warehouses or serverless compute and can be connected in task graphs. |
+| 10 | B | B — Pipe, stream and conditional task | Pipe ingests files, stream tracks changes, and task executes SQL when its condition is met. |
+
+**Remediation priorities:** append-only vs insert-only streams; update representation in standard streams; task compute options and task graph capabilities.
+
+**Topic 10 status:** Lab completed; assessment not passed yet. Do not count this topic as passed until a fresh assessment reaches at least 9/10.
