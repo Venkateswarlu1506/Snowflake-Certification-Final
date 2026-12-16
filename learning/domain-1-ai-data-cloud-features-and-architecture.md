@@ -1503,3 +1503,18 @@ A focused remediation check is not a replacement for the fresh Topic 6 topic ass
 - Q10 B — External tables reference data in external storage through an external stage.
 
 Topic 6 is complete. The lab instructions have been provided, but actual execution in the learner's account remains unconfirmed.
+
+
+## Topic 7 — Focused remediation retest (passed)
+
+**Assessment:** SnowCD vs SnowSQL distinction  
+**Score:** 3/3 (100%) — remediation passed.
+
+| Question | Learner answer | Result | Explanation |
+|---|---|---|---|
+| 1. Which tool diagnoses network/connectivity problems? | B — SnowCD | Correct | SnowCD helps diagnose connectivity to Snowflake endpoints and network configuration. |
+| 2. Which tool executes SQL scripts from a terminal? | C — SnowSQL | Correct | SnowSQL is the command-line SQL client used to connect and execute SQL. |
+| 3. What is the key distinction? | C — SnowCD diagnoses connectivity; SnowSQL is the SQL command-line client | Correct | These tools serve different purposes: diagnostics versus SQL execution. |
+
+**Status:** Focused remediation cleared. Topic 7 still requires a fresh comprehensive assessment before it is marked passed. The pass threshold for the next 10-question assessment is 9/10 (90%).
+
