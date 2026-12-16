@@ -1394,3 +1394,23 @@ Lab instructions were provided; actual Snowsight/SnowSQL execution and successfu
 | Topic 7 — Tools and connectivity | 5/6 (83%) | Remediation needed |
 
 Domain 1 remains in progress. Topic quizzes below 90% require remediation/retest. Labs remain unconfirmed until the learner reports successful execution. The Domain 1 final assessment has not yet been attempted.
+
+
+## Topic 2 — Virtual Warehouses: Assessment Attempt 1
+
+- Assessment: 8 questions
+- Score: 7/8 (87.5%)
+- Status: Retest required; completion threshold is 90%.
+- Correct: Q1–Q5, Q7–Q8.
+- Incorrect: Q6 (multi-select caching concepts).
+
+### Remediation — Snowflake caching
+
+- Result cache: stores a previously computed query result and can reuse it when Snowflake's reuse conditions are met.
+- Warehouse data cache: retains table data on warehouse-local SSD to reduce repeated remote reads.
+- These are distinct caching mechanisms.
+- Suspending a warehouse drops its local data cache; after resume, local cache may need to warm again.
+- Exam reminder: do not confuse result reuse with warehouse-local data caching.
+
+### Assessment record
+Attempt 1: 7/8 (87.5%). Below the 90% completion gate. Focused retest pending.
