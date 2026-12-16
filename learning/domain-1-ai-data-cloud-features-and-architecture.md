@@ -1518,3 +1518,25 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 
 **Status:** Focused remediation cleared. Topic 7 still requires a fresh comprehensive assessment before it is marked passed. The pass threshold for the next 10-question assessment is 9/10 (90%).
 
+
+
+## Topic 7 — Comprehensive assessment (passed)
+
+**Assessment:** Snowflake interfaces, tools, connectors, drivers, and Snowpark  
+**Score:** 10/10 (100%) — passed (required: 9/10).
+
+| Q | Correct answer | Explanation |
+|---|---|---|
+| 1 | B — Snowsight | Browser-based interface for worksheets, SQL execution, and monitoring. |
+| 2 | C — SnowCD | Connectivity diagnostic utility for investigating network paths and endpoint reachability. |
+| 3 | C — SnowSQL | Command-line SQL client for terminal-based SQL execution and scripting. |
+| 4 | A — JDBC | Standard Java database connectivity interface. |
+| 5 | B — Snowflake Connector for Python | Enables Python applications and scripts to connect to Snowflake. |
+| 6 | C — Snowpark | Programming-language APIs for data processing, with supported workloads executed in Snowflake. |
+| 7 | A — ODBC | Widely supported database connectivity interface used by BI and other applications. |
+| 8 | B — Connect external applications programmatically | Drivers and connectors provide application-to-Snowflake connectivity; they do not replace authorization. |
+| 9 | B — SnowCD | A useful next diagnostic step for investigating connectivity from an application environment. |
+| 10 | B — Snowsight is browser-based; SnowSQL is command-line | They are distinct user interfaces with different interaction models. |
+
+**Status:** Topic 7 passed. The earlier 5/6 first attempt and 3/3 focused remediation remain part of the learning record; this fresh comprehensive assessment is the completion result.
+
