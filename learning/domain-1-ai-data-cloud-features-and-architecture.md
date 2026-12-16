@@ -1696,3 +1696,116 @@ These commands inspect account objects and may return no rows when no Iceberg ta
 **Domain 1 is not yet ready for its final assessment.** Topic quizzes passed so far are evidence of topic-level learning, not proof that every current COF-C03 Domain 1 objective has been covered. We will first teach and assess the missing object/catalog concepts, verify the remaining items against the official study guide, then run the fresh Domain 1 assessment. Keep modern feature coverage clearly labelled as exam-core only where the official guide confirms it; otherwise treat it as supplementary platform knowledge.
 
 **Official certification reference:** https://learn.snowflake.com/en/certifications/snowpro-core-c03/
+
+
+## Topic 9 — Programmable objects: sequences, UDFs, UDTFs, and stored procedures
+
+**Learner status:** COMPLETED — hands-on lab reported completed; knowledge assessment 8/8 (100%). Completion gate satisfied.
+
+### 1. Sequences
+
+A sequence generates numeric values, commonly used for identifiers. Example:
+
+```sql
+CREATE OR REPLACE SEQUENCE ORDER_SEQ START = 1001 INCREMENT = 1;
+SELECT ORDER_SEQ.NEXTVAL;
+```
+
+Use `sequence_name.NEXTVAL` to request a value. Sequences do not guarantee gap-free numbering, and generated values should not be treated as transaction commit order. A sequence is separate from a table and does not itself enforce a primary key.
+
+### 2. Scalar user-defined functions (UDFs)
+
+A scalar UDF encapsulates reusable logic and returns a value:
+
+```sql
+CREATE OR REPLACE FUNCTION CALCULATE_TAX(AMOUNT NUMBER(10,2))
+RETURNS NUMBER(10,2)
+LANGUAGE SQL
+AS
+$$
+  AMOUNT * 0.10
+$$;
+
+SELECT CALCULATE_TAX(1000);
+```
+
+UDFs can be called in SQL expressions and queries. Snowflake supports multiple implementation languages, including SQL, JavaScript, Python, Java, and Scala, subject to language/runtime feature constraints.
+
+### 3. User-defined table functions (UDTFs)
+
+A UDTF returns a tabular result (rows and columns), rather than one scalar value. Example:
+
+```sql
+CREATE OR REPLACE FUNCTION SPLIT_PRODUCTS(INPUT_TEXT VARCHAR)
+RETURNS TABLE (PRODUCT_ID VARCHAR)
+LANGUAGE SQL
+AS
+$$
+  SELECT VALUE::VARCHAR
+  FROM TABLE(SPLIT_TO_TABLE(INPUT_TEXT, ','))
+$$;
+
+SELECT *
+FROM TABLE(SPLIT_PRODUCTS('101,102,103'));
+```
+
+Remember the `TABLE(function(...))` invocation pattern in the FROM clause.
+
+### 4. Stored procedures
+
+Stored procedures encapsulate procedural logic and can execute multiple statements. Invoke them using `CALL`:
+
+```sql
+CREATE OR REPLACE PROCEDURE GET_ORDER_COUNT()
+RETURNS NUMBER
+LANGUAGE SQL
+AS
+$$
+DECLARE
+  TOTAL_ORDERS NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO :TOTAL_ORDERS
+  FROM ORDERS;
+  RETURN TOTAL_ORDERS;
+END;
+$$;
+
+CALL GET_ORDER_COUNT();
+```
+
+Procedures are useful for workflows and coordinated operations; they are not interchangeable with scalar UDFs. Snowflake supports multiple procedure languages, including SQL (Snowflake Scripting), JavaScript, Python, Java, and Scala, with language-specific constraints.
+
+### Comparison and exam memory aid
+
+| Object | Purpose | Invocation |
+|---|---|---|
+| Sequence | Generate numeric values | `MY_SEQ.NEXTVAL` |
+| Scalar UDF | Return a value | `MY_FUNCTION(...)` |
+| UDTF | Return rows/table | `TABLE(MY_FUNCTION(...))` |
+| Stored procedure | Execute procedural operations | `CALL MY_PROCEDURE(...)` |
+
+- NEXTVAL = sequence value.
+- Scalar UDF = reusable calculation/value.
+- TABLE() = table function/rows.
+- CALL = stored procedure.
+
+### Hands-on lab
+
+Learner reported completing the Topic 9 lab in Snowflake. Lab included creating/testing a sequence, scalar SQL UDF, SQL UDTF using SPLIT_TO_TABLE, and SQL stored procedure; inspecting objects with SHOW SEQUENCES, SHOW USER FUNCTIONS, and SHOW PROCEDURES.
+
+### Topic 9 assessment — 8/8 (100%), PASSED
+
+All answers correct.
+
+| Q | Correct answer | Explanation |
+|---|---|---|
+| 1 | B — Sequence | A sequence generates numeric values. |
+| 2 | B — MY_SEQ.NEXTVAL | NEXTVAL requests the next sequence value. |
+| 3 | A — One value | A scalar UDF returns one value per invocation. |
+| 4 | C — UDTF | A UDTF returns a table-like result containing rows and columns. |
+| 5 | B — TABLE(function()) | Invoke a table function in the FROM clause with TABLE(). |
+| 6 | C — CALL | CALL invokes a stored procedure. |
+| 7 | A, B, D | Procedures can execute multiple SQL statements, are invoked using CALL, and can implement workflows; they are not interchangeable with scalar UDFs. |
+| 8 | B — Scalar UDF | A reusable calculation used inside a SELECT expression is a scalar UDF use case. |
+
+**Topic 9 status:** PASSED — lab completed; assessment 8/8 (100%). Continue with the remaining coverage topics before the Domain 1 final assessment.
