@@ -1643,3 +1643,27 @@ These commands inspect account objects and may return no rows when no Iceberg ta
 **Remediation note:** The only missed concept was the read-only nature of a Git repository clone. Remember: Git workspace = interactive development; Git repository clone = read-only repository content available to Snowflake objects and workflows.
 
 **Section status:** Passed. Topic 8 sections 1–4 now have recorded knowledge-check results. This does not by itself complete Domain 1; remaining official COF-C03 objectives and the Domain 1 assessment are still pending.
+
+
+## Topic 2 — Virtual Warehouses: Fresh caching assessment (passed)
+
+**Assessment:** Fresh 10-question assessment covering persisted query result cache, warehouse-local data cache, suspension behavior, vertical scaling, multi-cluster scaling, scaling policies, and warehouse sizing.
+
+**Score:** 10/10 (100%) — PASSED. Completion threshold: 9/10 (90%).
+
+| Q | Learner answer | Result | Explanation |
+|---|---|---|---|
+| 1 | B — Results from eligible previously executed queries | Correct | The persisted query result cache can reuse eligible prior query results without recomputing them. |
+| 2 | B — Warehouse data cache | Correct | Warehouse-local SSD cache retains table data to reduce repeated remote reads. |
+| 3 | C — It is dropped; it may need to warm again after resume | Correct | Suspending a warehouse drops its local data cache; the cache can warm again as queries read data after resume. |
+| 4 | A and C — Eligible repeated queries may return without warehouse execution; reuse is subject to eligibility rules | Correct | Persisted result caching is distinct from warehouse-local data caching and is subject to reuse conditions. Warehouse suspension does not simply clear the persisted result cache. |
+| 5 | A — Persisted query result cache | Correct | An eligible repeated query may reuse its previously computed result. |
+| 6 | B — The warehouse-local data cache had to warm again | Correct | The first query after resume may need to fetch data; subsequent queries may benefit from warmed local cache. |
+| 7 | A — Increase compute resources per cluster | Correct | Resizing from X-Small to Large is vertical scaling: more compute capacity per cluster. |
+| 8 | A and C — Handle concurrent workloads/reduce queueing; add clusters based on workload and scaling policy | Correct | Multi-cluster warehouses scale out to serve concurrency. They do not guarantee that one query will run faster and do not add storage. |
+| 9 | B — Standard | Correct | Standard scaling policy generally prioritizes responsiveness to workload demand; Economy prioritizes utilization and may wait longer before adding clusters. |
+| 10 | C — Warehouse size defines compute resources per cluster; do not assume a universal physical node count | Correct | Snowflake abstracts underlying infrastructure; warehouse size describes compute capacity per cluster, not a universal published physical node count. |
+
+**Remediation outcome:** The previously weak caching concepts are now cleared by a fresh full assessment. Persisted query result cache stores reusable query results; warehouse data cache stores table data locally on warehouse compute. Warehouse suspension drops the local data cache.
+
+**Topic 2 status:** PASSED — fresh assessment 10/10 (100%). The earlier 7/8 attempt and 1/3 focused retest remain in the learning history; this fresh assessment is the completion result.
