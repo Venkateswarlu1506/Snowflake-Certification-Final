@@ -2182,6 +2182,16 @@ A SELECT inspects stream data but does not consume/advance its offset. A committ
 Run only if your role has task privileges. A newly created task is suspended by default. Resume it only when you are ready to test, then suspend it.
 
 ~~~sql
+First create the target table, then define the task:
+
+~~~sql
+CREATE TABLE IF NOT EXISTS ORDER_CHANGES (
+  ORDER_ID NUMBER,
+  NEW_STATUS VARCHAR(30),
+  CHANGE_ACTION VARCHAR(20),
+  IS_UPDATE BOOLEAN
+);
+
 CREATE OR REPLACE TASK COUNT_ORDERS_TASK
   WAREHOUSE = CERT_D1_WH
   SCHEDULE = '5 MINUTE'
@@ -2196,17 +2206,6 @@ SHOW TASKS LIKE 'COUNT_ORDERS_TASK';
 ALTER TASK COUNT_ORDERS_TASK RESUME;
 EXECUTE TASK COUNT_ORDERS_TASK;
 ALTER TASK COUNT_ORDERS_TASK SUSPEND;
-~~~
-
-Before running the task, create its target table:
-
-~~~sql
-CREATE TABLE IF NOT EXISTS ORDER_CHANGES (
-  ORDER_ID NUMBER,
-  NEW_STATUS VARCHAR(30),
-  CHANGE_ACTION VARCHAR(20),
-  IS_UPDATE BOOLEAN
-);
 ~~~
 
 For stream-triggered processing, study WHEN SYSTEM$STREAM_HAS_DATA('ORDERS_STREAM'). Tasks can use a user-managed warehouse or Snowflake-managed serverless compute.
