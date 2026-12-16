@@ -1612,3 +1612,34 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 
 **Section status:** Passed. Next: Git integration and Apache Iceberg tables.
 
+
+
+## Topic 8 — Section 4: Git integration and Apache Iceberg
+
+**Coverage:** Git integration purpose; Git workspaces versus Git repository clones; fetch operation; Iceberg open table format; data, metadata, manifests, snapshots, catalogs; Snowflake-managed versus external catalogs; catalog-linked databases.
+
+**Hands-on exploration status:** Learner confirmed completion of the read-only exploration commands:
+```sql
+SHOW ICEBERG TABLES;
+SHOW EXTERNAL VOLUMES;
+```
+These commands inspect account objects and may return no rows when no Iceberg tables or external volumes are configured. They do not create or configure an Iceberg integration.
+
+**Knowledge check:** 9/10 (90%) — PASSED.
+
+| Q | Correct answer | Result | Explanation |
+|---|---|---|---|
+| 1 | B — Connect Snowflake to version-controlled code repositories | Correct | Git integration connects Snowflake development workflows with remote source-code repositories. |
+| 2 | B — Git workspace | Correct | A Git workspace is the recommended interactive development experience for working with repository files in Snowsight. |
+| 3 | A — Read-only | Incorrect | A Git repository clone is read-only in Snowflake. Use a Git workspace for interactive editing and development. |
+| 4 | B — An open table format | Correct | Apache Iceberg is an open table format that enables interoperability across compatible query engines. |
+| 5 | B — Consistent versions of a table | Correct | Iceberg snapshots represent table states at points in time and support snapshot-based operations. |
+| 6 | B — Track data files and associated metadata | Correct | Manifest files describe data files and related metadata used to plan table reads. |
+| 7 | B — Connect to an external catalog and discover its namespaces/tables | Correct | A catalog-linked database exposes supported objects discovered through an external catalog integration. |
+| 8 | A — Snowflake manages the catalog metadata | Correct | With Snowflake as the catalog, Snowflake manages the Iceberg table metadata within the supported configuration. |
+| 9 | B — Fetch remote repository changes into the Snowflake clone | Correct | ALTER GIT REPOSITORY ... FETCH synchronizes remote repository information into the Snowflake repository clone; it does not commit or push changes. |
+| 10 | B — Git versions code; Iceberg structures analytical tables | Correct | Git is source-code version control; Iceberg is an open table format for analytical data. |
+
+**Remediation note:** The only missed concept was the read-only nature of a Git repository clone. Remember: Git workspace = interactive development; Git repository clone = read-only repository content available to Snowflake objects and workflows.
+
+**Section status:** Passed. Topic 8 sections 1–4 now have recorded knowledge-check results. This does not by itself complete Domain 1; remaining official COF-C03 objectives and the Domain 1 assessment are still pending.
