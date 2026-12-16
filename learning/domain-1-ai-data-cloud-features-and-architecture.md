@@ -1,8 +1,17 @@
 # Domain 1 — Snowflake AI Data Cloud Features and Architecture
 
-**Status:** In progress  
-**Current coverage:** Snowflake architecture; virtual warehouses; nodes and multi-cluster warehouses; micro-partitions and pruning; clustering depth and Query Profile diagnostics.  
-**Pending:** Continue the official COF-C03 objective checklist, diagnostics/Query Profile, remaining architecture and platform concepts, topic quizzes, and full domain assessment.
+**Final assessment: PASSED — 29/30 (96.67%).** Set 1: 9/10; Set 2: 10/10; Set 3: 10/10.
+**Learning sequence:** architecture → warehouses → micro-partitions → clustering and Query Profile → editions → database objects and data types → tools/connectivity/Snowpark → Cortex/ML/Notebooks/Streamlit/Git/Iceberg → programmable objects → streams/tasks/pipes.
+
+## Contents and study order
+
+1. Topics 1–10, in the order taught
+2. Domain summary and syntax cookbook
+3. Consolidated end-to-end capstone lab
+4. Assessment results and remediation
+5. Official references and coverage notes
+
+> Exam alignment: This is the complete learning record for the topics taught in this preparation sequence. Some modern platform material may be supplementary depending on the current official COF-C03 study guide. Check the current official guide before the exam.
 
 ## 1. Domain learning checklist
 
@@ -15,7 +24,8 @@ We will validate each objective against the current COF-C03 exam guide before ma
 - [x] Micro-partitions, metadata, and partition pruning
 - [x] Snowflake editions and feature availability\n- [ ] Complete remaining Domain 1 objectives
 - [x] Clustering depth, Query Profile concepts, and pruning diagnostics walkthrough
-- [ ] Domain-end assessment (90% target)
+- [x] Domain-end assessment — 29/30 (96.67%)
+
 
 
 ## 2. Topic 1 — Snowflake architecture
@@ -203,6 +213,7 @@ D. It is copied into Cloud Services
 **Answer: C — It remains stored.** Compute lifecycle and persistent storage lifecycle are separate.
 
 
+
 ## 3. Topic 2 — Virtual warehouses
 
 ### 3.1 What a virtual warehouse is
@@ -366,6 +377,7 @@ D. Multi-cluster warehouses are billed only for one cluster regardless of active
 **Answer: B.** Warehouse compute is billed while running; each active cluster contributes based on its size and runtime. A 60-second minimum applies when compute is provisioned.
 
 
+
 ## 4. Supplementary clarification — nodes and multi-cluster
 
 The learner completed a three-question clarification check on nodes and multi-cluster warehouses.
@@ -516,6 +528,7 @@ Do not run both examples blindly in a production account. Warehouse creation and
 
 
 
+
 ## 4. Topic 3 — Micro-partitions, metadata, and pruning
 
 ### 4.1 Micro-partitions
@@ -653,6 +666,7 @@ C. They can help improve pruning for suitable large-table workloads
 D. They define the number of warehouse nodes  
 
 **Answer: C.** Clustering keys are workload-dependent and should be evaluated against maintenance cost.
+
 
 
 ## 4. Topic 4 — Clustering depth, Query Profile, and pruning diagnostics
@@ -873,6 +887,7 @@ The Snowsight and SnowSQL instructions have been provided. Actual execution by t
 
 ---
 
+
 ## 5. Topic 5 — Snowflake editions and feature availability
 
 ### 5.1 Edition overview
@@ -1021,149 +1036,7 @@ The account-edition inspection steps have been provided. Actual execution and th
 
 ---
 
-## 6. Domain 1 — must-remember summary (living draft)
 
-This summary will be expanded and finalized only after all Domain 1 objectives and the domain assessment are complete.
-
-- Storage persists data; virtual warehouses provide compute; Cloud Services coordinates and manages the platform.
-- A warehouse can be suspended without deleting stored table data.
-- Vertical scaling changes warehouse size; multi-cluster scaling adds clusters to help concurrency.
-- Auto-suspend controls idle shutdown; auto-resume starts a suspended warehouse when needed.
-- Persisted query result cache and warehouse data cache are different mechanisms.
-- Snowflake automatically stores table data in immutable, compressed, columnar micro-partitions.
-- Micro-partition metadata supports pruning; pruning skips partitions that cannot satisfy a predicate.\n- Clustering depth describes micro-partition overlap; Query Profile helps diagnose scan and execution behavior.
-- Clustering keys are workload-dependent, not mandatory for every table.
-- Automatic Clustering can maintain clustering and consumes credits.
-
-
-
-## 7. Domain 1 — syntax cookbook (living draft)
-
-### Account/session context
-
-```sql
-SELECT CURRENT_ACCOUNT(),
-       CURRENT_REGION(),
-       CURRENT_ROLE(),
-       CURRENT_WAREHOUSE(),
-       CURRENT_DATABASE(),
-       CURRENT_SCHEMA(),
-       CURRENT_VERSION();
-```
-
-### Inspect objects
-
-```sql
-SHOW DATABASES;
-SHOW SCHEMAS;
-SHOW TABLES;
-SHOW WAREHOUSES;
-DESCRIBE WAREHOUSE CERTIFICATION_WH;
-```
-
-### Create and manage a warehouse
-
-```sql
-CREATE WAREHOUSE IF NOT EXISTS my_wh
-  WAREHOUSE_SIZE = 'XSMALL'
-  AUTO_SUSPEND = 60
-  AUTO_RESUME = TRUE
-  INITIALLY_SUSPENDED = TRUE;
-
-ALTER WAREHOUSE my_wh SET WAREHOUSE_SIZE = 'SMALL';
-ALTER WAREHOUSE my_wh SUSPEND;
-ALTER WAREHOUSE my_wh RESUME;
-DROP WAREHOUSE IF EXISTS my_wh;
-```
-
-### Inspect clustering
-
-```sql
-SELECT SYSTEM$CLUSTERING_INFORMATION('DB_NAME.SCHEMA_NAME.TABLE_NAME');
-```
-
-
-
-## 8. Labs and completion record
-
-| Lab | Interface | Status |
-|---|---|---|
-| Inspect account/session context and Snowflake objects | Snowsight / SnowSQL | Provided; execution confirmation pending |
-| Create, resize, suspend, and resume a warehouse | Snowsight / SnowSQL | Provided; execution confirmation pending |
-| Create/query e-commerce orders table | Snowsight | Provided; execution confirmation pending |
-| Inspect clustering information | Snowsight | Provided; execution confirmation pending |\n| Inspect account edition | Snowsight / SnowSQL | Provided; execution confirmation pending |
-| Query Profile and pruning diagnosis | Snowsight | Not yet taught |
-
-
-
-## 9. Domain-end assessment
-
-**Not yet attempted.** We will run a fresh original exam-style assessment after finishing all Domain 1 objectives. Target: at least 90%, with explanations and remediation for every missed or guessed answer.
-
-
-
-
-## 10. Domain 1 final revision — current taught material
-
-### Must remember
-
-1. Three layers: Storage, Query Processing (virtual warehouses), Cloud Services.
-2. Warehouse = compute; it is not the permanent data storage layer.
-3. Warehouse size is compute capacity **per cluster**.
-4. Size progression: XS, S, M, L, XL, 2XL, 3XL, 4XL, 5XL, 6XL.
-5. Gen1 Standard credit progression per hour: 1, 2, 4, 8, 16, 32, 64, 128, 256, 512.
-6. Do not confuse compute size with physical node count. No universal fixed node-count table should be memorized.
-7. Scale up = bigger cluster; scale out = more clusters.
-8. Multi-cluster primarily supports concurrency/queueing.
-9. Auto-suspend stops idle compute; auto-resume starts it when needed.
-10. Persisted query result cache and warehouse data cache are different.
-11. Micro-partitions are automatically managed, immutable, compressed, columnar storage units.
-12. Metadata supports partition pruning.
-13. Clustering keys are optional and should be justified by workload; Automatic Clustering consumes credits.
-
-### Syntax quick reference
-
-```sql
--- Warehouse creation
-CREATE WAREHOUSE my_wh
-  WAREHOUSE_SIZE = XSMALL
-  AUTO_SUSPEND = 60
-  AUTO_RESUME = TRUE
-  INITIALLY_SUSPENDED = TRUE;
-
--- Resize
-ALTER WAREHOUSE my_wh SET WAREHOUSE_SIZE = LARGE;
-
--- Suspend / resume
-ALTER WAREHOUSE my_wh SUSPEND;
-ALTER WAREHOUSE my_wh RESUME;
-
--- Multi-cluster settings
-ALTER WAREHOUSE my_wh SET
-  MIN_CLUSTER_COUNT = 1
-  MAX_CLUSTER_COUNT = 3
-  SCALING_POLICY = STANDARD;
-
--- Inspect
-SHOW WAREHOUSES;
-DESCRIBE WAREHOUSE my_wh;
-
--- Clustering information
-SELECT SYSTEM$CLUSTERING_INFORMATION('DB.SCHEMA.TABLE');
-```
-
-
-
-## 14. Official documentation references
-
-- [Overview of warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview)
-- [Warehouse sizing and query performance](https://docs.snowflake.com/en/user-guide/performance-query-warehouse-size)
-- [Warehouse considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations)
-- [CREATE WAREHOUSE SQL reference](https://docs.snowflake.com/en/sql-reference/sql/create-warehouse)
-- [Snowflake key concepts](https://docs.snowflake.com/en/user-guide/intro-key-concepts)
-
-
----
 ## 11. Topic 6 — Databases, schemas, tables, views, and data types
 
 ### Object hierarchy
@@ -1276,6 +1149,7 @@ Remediation: temporary versus transient tables; exact NUMBER versus approximate 
 A standard view is not a materialized view; temporary is session-scoped while transient is not; transient has no Fail-safe; external tables reference external files; NUMBER is exact while FLOAT is approximate; use IS NULL; standard-table primary/unique/foreign key constraints are generally informational.
 
 ---
+
 ## 12. Topic 7 — Snowflake tools, interfaces, connectors, drivers, and Snowpark
 
 ### Connectivity landscape
@@ -1381,174 +1255,6 @@ Snowsight is the browser UI; SnowSQL is a legacy command-line SQL client; Snowfl
 Lab instructions were provided; actual Snowsight/SnowSQL execution and successful Python connection have not been confirmed.
 
 ---
-## 13. Domain 1 progress update
-
-| Topic | Result | Status |
-|---|---:|---|
-| Topic 1 — Architecture | 5/5 (100%) | Passed |
-| Topic 2 — Warehouses | Quiz pending | Not complete |
-| Topic 3 — Micro-partitions | 5/5 (100%) | Passed |
-| Topic 4 — Clustering depth and Query Profile | 6/6 (100%) | Passed |
-| Topic 5 — Editions | 5/5 (100%) | Passed |
-| Topic 6 — Objects and data types | 6/8 (75%) | Remediation needed |
-| Topic 7 — Tools and connectivity | 5/6 (83%) | Remediation needed |
-
-Domain 1 remains in progress. Topic quizzes below 90% require remediation/retest. Labs remain unconfirmed until the learner reports successful execution. The Domain 1 final assessment has not yet been attempted.
-
-
-## Topic 2 — Virtual Warehouses: Assessment Attempt 1
-
-- Assessment: 8 questions
-- Score: 7/8 (87.5%)
-- Status: Retest required; completion threshold is 90%.
-- Correct: Q1–Q5, Q7–Q8.
-- Incorrect: Q6 (multi-select caching concepts).
-
-### Remediation — Snowflake caching
-
-- Result cache: stores a previously computed query result and can reuse it when Snowflake's reuse conditions are met.
-- Warehouse data cache: retains table data on warehouse-local SSD to reduce repeated remote reads.
-- These are distinct caching mechanisms.
-- Suspending a warehouse drops its local data cache; after resume, local cache may need to warm again.
-- Exam reminder: do not confuse result reuse with warehouse-local data caching.
-
-### Assessment record
-Attempt 1: 7/8 (87.5%). Below the 90% completion gate. Focused retest pending.
-
-
-## Topic 2 — Virtual Warehouses: Focused Retest Attempt 1
-
-- Focused retest: 3 questions.
-- Score: 1/3 (33.3%).
-- Status: Not passed; Topic 2 remains remediation required.
-- Correct: warehouse data cache stores table data on warehouse-local storage.
-- Incorrect: persisted query result cache reuse; warehouse-local cache behavior after suspension.
-
-### Focused remediation record
-- Persisted query result cache: can return an eligible previously computed query result without re-executing the query.
-- Warehouse data cache: caches table data on warehouse-local SSD for reuse by warehouse compute.
-- Suspending a warehouse drops its local data cache; after resume it may need to warm again.
-- Do not mark Topic 2 complete until a fresh retest reaches at least 90%.
-
-## Topic 6 — Objects and Data Types: Focused Remediation
-
-### Gap 1 — Temporary versus transient tables
-
-| Feature | Temporary table | Transient table |
-|---|---|---|
-| Lifetime | Current session only | Persists until explicitly dropped |
-| On session end | Automatically dropped | Remains |
-| Fail-safe | No | No |
-| Typical use | Session-specific intermediate data | Persistent staging/intermediate data where Fail-safe is not required |
-
-Temporary is about session scope; transient is a persistent table type with no Fail-safe. Do not use the terms interchangeably.
-
-### Gap 2 — NUMBER versus FLOAT
-
-| Type | Numeric behavior | Appropriate examples |
-|---|---|---|
-| NUMBER(p,s) | Exact decimal precision and scale | Currency and exact decimal quantities |
-| FLOAT | Approximate binary floating-point | Scientific measurements and approximate calculations |
-
-For money and exact decimal arithmetic, prefer NUMBER(p,s). FLOAT is approximate and can introduce representation/rounding differences.
-
-### Topic 6 remediation check — questions and explanations
-
-1. Which table remains after the session that created it ends: TEMPORARY or TRANSIENT?
-   **Answer: TRANSIENT.** A temporary table is session-scoped and is automatically dropped when that session ends.
-
-2. Which type is appropriate for an exact currency amount such as 1250.75: NUMBER(12,2) or FLOAT?
-   **Answer: NUMBER(12,2).** NUMBER is exact decimal; FLOAT is approximate.
-
-3. A staging table must persist across sessions but does not need Fail-safe. Which type is a suitable choice: TEMPORARY, TRANSIENT, or PERMANENT?
-   **Answer: TRANSIENT.** It persists until dropped and does not have Fail-safe.
-
-4. A query needs to find rows where EMAIL is missing. Which predicate is correct?
-   **Answer: EMAIL IS NULL.** NULL is tested with IS NULL, not = NULL.
-
-5. On a standard Snowflake table, is a PRIMARY KEY generally enforced?
-   **Answer: No.** Standard-table PRIMARY KEY, UNIQUE, and FOREIGN KEY constraints are generally informational; NOT NULL and CHECK are enforced. Hybrid tables differ.
-
-### Topic 6 next step
-A fresh topic assessment is required after this focused review. Topic 6 remains at 6/8 (75%) until the learner submits and passes a new assessment with at least 90%.
-
-
-### Topic 6 focused remediation check — Attempt 1
-
-- Score: 5/5 (100%).
-- Status: Remediation check passed; proceed to a fresh full topic assessment.
-- Q1 B — TRANSIENT persists after the creating session ends; TEMPORARY is session-scoped.
-- Q2 B — NUMBER(12,2) represents exact decimal currency values; FLOAT is approximate.
-- Q3 C — TRANSIENT is suitable for persistent staging where Fail-safe is not required.
-- Q4 B — EMAIL IS NULL is the correct NULL predicate.
-- Q5 B — PRIMARY KEY constraints on standard Snowflake tables are generally informational, not enforced.
-
-A focused remediation check is not a replacement for the fresh Topic 6 topic assessment. Topic 6 remains pending the full assessment completion gate (at least 90%).
-
-
-### Topic 6 — Fresh full assessment (Attempt 1)
-
-- Assessment: 10 original exam-style questions.
-- Score: 10/10 (100%).
-- Status: PASSED — meets the 90% topic completion gate.
-- Q1 B — Fully qualified object name is DATABASE.SCHEMA.TABLE.
-- Q2 B — A standard view primarily stores its SQL query definition.
-- Q3 C — A temporary table is dropped when its creating session ends.
-- Q4 B — VARIANT supports flexible semi-structured values.
-- Q5 B — NUMBER(12,2) is exact decimal and appropriate for currency.
-- Q6 C — IS NULL is the correct NULL predicate.
-- Q7 B — PRIMARY KEY, UNIQUE, and FOREIGN KEY constraints on standard tables are generally informational.
-- Q8 B — TIMESTAMP_LTZ uses UTC storage and session time zone behavior for operations/display.
-- Q9 A — Standard views store a query definition; materialized views store precomputed results.
-- Q10 B — External tables reference data in external storage through an external stage.
-
-Topic 6 is complete. The lab instructions have been provided, but actual execution in the learner's account remains unconfirmed.
-
-
-## Topic 7 — Focused remediation retest (passed)
-
-**Assessment:** SnowCD vs SnowSQL distinction  
-**Score:** 3/3 (100%) — remediation passed.
-
-| Question | Learner answer | Result | Explanation |
-|---|---|---|---|
-| 1. Which tool diagnoses network/connectivity problems? | B — SnowCD | Correct | SnowCD helps diagnose connectivity to Snowflake endpoints and network configuration. |
-| 2. Which tool executes SQL scripts from a terminal? | C — SnowSQL | Correct | SnowSQL is the command-line SQL client used to connect and execute SQL. |
-| 3. What is the key distinction? | C — SnowCD diagnoses connectivity; SnowSQL is the SQL command-line client | Correct | These tools serve different purposes: diagnostics versus SQL execution. |
-
-**Status:** Focused remediation cleared. Topic 7 still requires a fresh comprehensive assessment before it is marked passed. The pass threshold for the next 10-question assessment is 9/10 (90%).
-
-
-
-## Topic 7 — Comprehensive assessment (passed)
-
-**Assessment:** Snowflake interfaces, tools, connectors, drivers, and Snowpark  
-**Score:** 10/10 (100%) — passed (required: 9/10).
-
-| Q | Correct answer | Explanation |
-|---|---|---|
-| 1 | B — Snowsight | Browser-based interface for worksheets, SQL execution, and monitoring. |
-| 2 | C — SnowCD | Connectivity diagnostic utility for investigating network paths and endpoint reachability. |
-| 3 | C — SnowSQL | Command-line SQL client for terminal-based SQL execution and scripting. |
-| 4 | A — JDBC | Standard Java database connectivity interface. |
-| 5 | B — Snowflake Connector for Python | Enables Python applications and scripts to connect to Snowflake. |
-| 6 | C — Snowpark | Programming-language APIs for data processing, with supported workloads executed in Snowflake. |
-| 7 | A — ODBC | Widely supported database connectivity interface used by BI and other applications. |
-| 8 | B — Connect external applications programmatically | Drivers and connectors provide application-to-Snowflake connectivity; they do not replace authorization. |
-| 9 | B — SnowCD | A useful next diagnostic step for investigating connectivity from an application environment. |
-| 10 | B — Snowsight is browser-based; SnowSQL is command-line | They are distinct user interfaces with different interaction models. |
-
-**Status:** Topic 7 passed. The earlier 5/6 first attempt and 3/3 focused remediation remain part of the learning record; this fresh comprehensive assessment is the completion result.
-
-
-
-## Domain 1 progress update — Topic 7 complete
-
-| Topic | Latest completion result | Status |
-|---|---:|---|
-| Topic 7 — Tools, interfaces, connectors, and Snowpark | Comprehensive assessment 10/10 (100%); focused remediation 3/3 | Passed |
-
-
 
 ## Topic 8 — Section 1: Snowflake Cortex AI
 
@@ -1567,6 +1273,7 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 | 5 | C — Availability and preview status vary | Function availability and feature status can vary by region and function. |
 
 **Section status:** Complete. Next section: Snowflake ML.
+
 
 
 
@@ -1594,6 +1301,7 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 
 
 
+
 ## Topic 8 — Section 3: Snowflake Notebooks and Streamlit in Snowflake
 
 **Coverage:** Notebook purpose, SQL/Python cells, sessions and runtimes; Streamlit application purpose and architecture; comparison of notebooks and Streamlit; sample SQL/Python use cases.
@@ -1611,6 +1319,7 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 **Hands-on SQL lab status:** Learner replied "done" to the instruction to run the customer sales aggregation query and submit the quiz; marked completed based on learner confirmation.
 
 **Section status:** Passed. Next: Git integration and Apache Iceberg tables.
+
 
 
 
@@ -1644,58 +1353,6 @@ These commands inspect account objects and may return no rows when no Iceberg ta
 
 **Section status:** Passed. Topic 8 sections 1–4 now have recorded knowledge-check results. This does not by itself complete Domain 1; remaining official COF-C03 objectives and the Domain 1 assessment are still pending.
 
-
-## Topic 2 — Virtual Warehouses: Fresh caching assessment (passed)
-
-**Assessment:** Fresh 10-question assessment covering persisted query result cache, warehouse-local data cache, suspension behavior, vertical scaling, multi-cluster scaling, scaling policies, and warehouse sizing.
-
-**Score:** 10/10 (100%) — PASSED. Completion threshold: 9/10 (90%).
-
-| Q | Learner answer | Result | Explanation |
-|---|---|---|---|
-| 1 | B — Results from eligible previously executed queries | Correct | The persisted query result cache can reuse eligible prior query results without recomputing them. |
-| 2 | B — Warehouse data cache | Correct | Warehouse-local SSD cache retains table data to reduce repeated remote reads. |
-| 3 | C — It is dropped; it may need to warm again after resume | Correct | Suspending a warehouse drops its local data cache; the cache can warm again as queries read data after resume. |
-| 4 | A and C — Eligible repeated queries may return without warehouse execution; reuse is subject to eligibility rules | Correct | Persisted result caching is distinct from warehouse-local data caching and is subject to reuse conditions. Warehouse suspension does not simply clear the persisted result cache. |
-| 5 | A — Persisted query result cache | Correct | An eligible repeated query may reuse its previously computed result. |
-| 6 | B — The warehouse-local data cache had to warm again | Correct | The first query after resume may need to fetch data; subsequent queries may benefit from warmed local cache. |
-| 7 | A — Increase compute resources per cluster | Correct | Resizing from X-Small to Large is vertical scaling: more compute capacity per cluster. |
-| 8 | A and C — Handle concurrent workloads/reduce queueing; add clusters based on workload and scaling policy | Correct | Multi-cluster warehouses scale out to serve concurrency. They do not guarantee that one query will run faster and do not add storage. |
-| 9 | B — Standard | Correct | Standard scaling policy generally prioritizes responsiveness to workload demand; Economy prioritizes utilization and may wait longer before adding clusters. |
-| 10 | C — Warehouse size defines compute resources per cluster; do not assume a universal physical node count | Correct | Snowflake abstracts underlying infrastructure; warehouse size describes compute capacity per cluster, not a universal published physical node count. |
-
-**Remediation outcome:** The previously weak caching concepts are now cleared by a fresh full assessment. Persisted query result cache stores reusable query results; warehouse data cache stores table data locally on warehouse compute. Warehouse suspension drops the local data cache.
-
-**Topic 2 status:** PASSED — fresh assessment 10/10 (100%). The earlier 7/8 attempt and 1/3 focused retest remain in the learning history; this fresh assessment is the completion result.
-
-
-## COF-C03 Domain 1 — Objective coverage audit (16 December 2026)
-
-**Reference:** Snowflake's current COF-C03 certification page describes the exam as validating use of the Snowflake AI Data Cloud architecture, account and warehouse management, loading/unloading/transformation, structured/semi-structured/unstructured data, performance monitoring/optimization, data collaboration/protection, and connectivity. The official page links the current exam study guide. The detailed guide content is not fully exposed in the public page text retrieved for this audit, so this checklist is a conservative learning-coverage map, not a verbatim reproduction of every scored objective. Confirm against the downloadable official COF-C03 Study Guide before exam registration. Official page: https://learn.snowflake.com/en/certifications/snowpro-core-c03/
-
-### Coverage confirmed in lessons and assessments
-
-- [x] Core AI Data Cloud architecture and the storage, compute, and Cloud Services layers.
-- [x] Virtual warehouses: sizing, scale-up vs scale-out, multi-cluster, auto-suspend/resume, scaling policies, cache distinctions, and credit concepts.
-- [x] Micro-partitions, metadata, pruning, clustering concepts, and Query Profile fundamentals.
-- [x] Snowflake editions and feature availability (lesson/quiz).
-- [x] Database/schema/table hierarchy; table and view concepts; common data types; standard, transient, temporary, and external table distinctions.
-- [x] Snowsight, SnowSQL, Snowflake CLI distinction, connectors/drivers, SnowCD, and Snowpark concepts.
-- [x] Cortex AI, Snowflake ML, Notebooks, Streamlit in Snowflake, Git integration, and Apache Iceberg (modern platform sections; some feature details may be supplementary depending on the exam guide).
-- [x] Topic 2 fresh virtual warehouse assessment passed 10/10 (100%).
-
-### Remaining coverage to teach or explicitly verify before the Domain 1 final assessment
-
-- [ ] Complete catalog/object types not yet taught in a structured, assessed lesson: sequences; UDFs and UDTFs; stored procedures; streams; tasks; pipes. Some of these also overlap with loading, transformation, and automation domains; teach them in the domain where the current official guide places them and cross-reference here where appropriate.
-- [ ] Clarify Snowflake platform/data-cloud ecosystem concepts and native collaboration/discovery surfaces only to the extent the current COF-C03 guide includes them; avoid duplicating Domain 5 material.
-- [ ] Confirm whether data storage monitoring, storage usage views, and additional object/catalog metadata are scored Domain 1 objectives or better mapped to another domain using the current official guide.
-- [ ] Review any specific Domain 1 objective wording/feature list in the downloadable official COF-C03 Study Guide before declaring coverage complete.
-
-### Audit conclusion
-
-**Domain 1 is not yet ready for its final assessment.** Topic quizzes passed so far are evidence of topic-level learning, not proof that every current COF-C03 Domain 1 objective has been covered. We will first teach and assess the missing object/catalog concepts, verify the remaining items against the official study guide, then run the fresh Domain 1 assessment. Keep modern feature coverage clearly labelled as exam-core only where the official guide confirms it; otherwise treat it as supplementary platform knowledge.
-
-**Official certification reference:** https://learn.snowflake.com/en/certifications/snowpro-core-c03/
 
 
 ## Topic 9 — Programmable objects: sequences, UDFs, UDTFs, and stored procedures
@@ -1809,6 +1466,7 @@ All answers correct.
 | 8 | B — Scalar UDF | A reusable calculation used inside a SELECT expression is a scalar UDF use case. |
 
 **Topic 9 status:** PASSED — lab completed; assessment 8/8 (100%). Continue with the remaining coverage topics before the Domain 1 final assessment.
+
 
 
 ## Topic 10 — Streams, Tasks and Pipes
@@ -1948,3 +1606,657 @@ Answer key and explanations:
 10. **B — Pipe loads files, stream tracks table changes, task processes changes.** These are distinct responsibilities in a common ingestion/processing pipeline.
 
 **Topic 10 final status:** Lesson completed; hands-on lab completed (learner-confirmed); focused remediation cleared; fresh assessment 10/10 (100%). Topic PASSED.
+
+
+## 6. Domain 1 — must-remember summary (living draft)
+
+This summary will be expanded and finalized only after all Domain 1 objectives and the domain assessment are complete.
+
+- Storage persists data; virtual warehouses provide compute; Cloud Services coordinates and manages the platform.
+- A warehouse can be suspended without deleting stored table data.
+- Vertical scaling changes warehouse size; multi-cluster scaling adds clusters to help concurrency.
+- Auto-suspend controls idle shutdown; auto-resume starts a suspended warehouse when needed.
+- Persisted query result cache and warehouse data cache are different mechanisms.
+- Snowflake automatically stores table data in immutable, compressed, columnar micro-partitions.
+- Micro-partition metadata supports pruning; pruning skips partitions that cannot satisfy a predicate.\n- Clustering depth describes micro-partition overlap; Query Profile helps diagnose scan and execution behavior.
+- Clustering keys are workload-dependent, not mandatory for every table.
+- Automatic Clustering can maintain clustering and consumes credits.
+
+
+
+
+## 7. Domain 1 — syntax cookbook (living draft)
+
+### Account/session context
+
+```sql
+SELECT CURRENT_ACCOUNT(),
+       CURRENT_REGION(),
+       CURRENT_ROLE(),
+       CURRENT_WAREHOUSE(),
+       CURRENT_DATABASE(),
+       CURRENT_SCHEMA(),
+       CURRENT_VERSION();
+```
+
+### Inspect objects
+
+```sql
+SHOW DATABASES;
+SHOW SCHEMAS;
+SHOW TABLES;
+SHOW WAREHOUSES;
+DESCRIBE WAREHOUSE CERTIFICATION_WH;
+```
+
+### Create and manage a warehouse
+
+```sql
+CREATE WAREHOUSE IF NOT EXISTS my_wh
+  WAREHOUSE_SIZE = 'XSMALL'
+  AUTO_SUSPEND = 60
+  AUTO_RESUME = TRUE
+  INITIALLY_SUSPENDED = TRUE;
+
+ALTER WAREHOUSE my_wh SET WAREHOUSE_SIZE = 'SMALL';
+ALTER WAREHOUSE my_wh SUSPEND;
+ALTER WAREHOUSE my_wh RESUME;
+DROP WAREHOUSE IF EXISTS my_wh;
+```
+
+### Inspect clustering
+
+```sql
+SELECT SYSTEM$CLUSTERING_INFORMATION('DB_NAME.SCHEMA_NAME.TABLE_NAME');
+```
+
+
+
+
+## 8. Labs and completion record
+
+| Lab | Interface | Status |
+|---|---|---|
+| Inspect account/session context and Snowflake objects | Snowsight / SnowSQL | Provided; execution confirmation pending |
+| Create, resize, suspend, and resume a warehouse | Snowsight / SnowSQL | Provided; execution confirmation pending |
+| Create/query e-commerce orders table | Snowsight | Provided; execution confirmation pending |
+| Inspect clustering information | Snowsight | Provided; execution confirmation pending |\n| Inspect account edition | Snowsight / SnowSQL | Provided; execution confirmation pending |
+| Query Profile and pruning diagnosis | Snowsight | Not yet taught |
+
+
+
+
+## 9. Domain-end assessment
+
+**Not yet attempted.** We will run a fresh original exam-style assessment after finishing all Domain 1 objectives. Target: at least 90%, with explanations and remediation for every missed or guessed answer.
+
+
+
+
+
+## 10. Domain 1 final revision — current taught material
+
+### Must remember
+
+1. Three layers: Storage, Query Processing (virtual warehouses), Cloud Services.
+2. Warehouse = compute; it is not the permanent data storage layer.
+3. Warehouse size is compute capacity **per cluster**.
+4. Size progression: XS, S, M, L, XL, 2XL, 3XL, 4XL, 5XL, 6XL.
+5. Gen1 Standard credit progression per hour: 1, 2, 4, 8, 16, 32, 64, 128, 256, 512.
+6. Do not confuse compute size with physical node count. No universal fixed node-count table should be memorized.
+7. Scale up = bigger cluster; scale out = more clusters.
+8. Multi-cluster primarily supports concurrency/queueing.
+9. Auto-suspend stops idle compute; auto-resume starts it when needed.
+10. Persisted query result cache and warehouse data cache are different.
+11. Micro-partitions are automatically managed, immutable, compressed, columnar storage units.
+12. Metadata supports partition pruning.
+13. Clustering keys are optional and should be justified by workload; Automatic Clustering consumes credits.
+
+### Syntax quick reference
+
+```sql
+-- Warehouse creation
+CREATE WAREHOUSE my_wh
+  WAREHOUSE_SIZE = XSMALL
+  AUTO_SUSPEND = 60
+  AUTO_RESUME = TRUE
+  INITIALLY_SUSPENDED = TRUE;
+
+-- Resize
+ALTER WAREHOUSE my_wh SET WAREHOUSE_SIZE = LARGE;
+
+-- Suspend / resume
+ALTER WAREHOUSE my_wh SUSPEND;
+ALTER WAREHOUSE my_wh RESUME;
+
+-- Multi-cluster settings
+ALTER WAREHOUSE my_wh SET
+  MIN_CLUSTER_COUNT = 1
+  MAX_CLUSTER_COUNT = 3
+  SCALING_POLICY = STANDARD;
+
+-- Inspect
+SHOW WAREHOUSES;
+DESCRIBE WAREHOUSE my_wh;
+
+-- Clustering information
+SELECT SYSTEM$CLUSTERING_INFORMATION('DB.SCHEMA.TABLE');
+```
+
+
+
+
+## 14. Official documentation references
+
+- [Overview of warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview)
+- [Warehouse sizing and query performance](https://docs.snowflake.com/en/user-guide/performance-query-warehouse-size)
+- [Warehouse considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations)
+- [CREATE WAREHOUSE SQL reference](https://docs.snowflake.com/en/sql-reference/sql/create-warehouse)
+- [Snowflake key concepts](https://docs.snowflake.com/en/user-guide/intro-key-concepts)
+
+
+---
+
+## COF-C03 Domain 1 — Objective coverage audit (16 December 2026)
+
+**Reference:** Snowflake's current COF-C03 certification page describes the exam as validating use of the Snowflake AI Data Cloud architecture, account and warehouse management, loading/unloading/transformation, structured/semi-structured/unstructured data, performance monitoring/optimization, data collaboration/protection, and connectivity. The official page links the current exam study guide. The detailed guide content is not fully exposed in the public page text retrieved for this audit, so this checklist is a conservative learning-coverage map, not a verbatim reproduction of every scored objective. Confirm against the downloadable official COF-C03 Study Guide before exam registration. Official page: https://learn.snowflake.com/en/certifications/snowpro-core-c03/
+
+### Coverage confirmed in lessons and assessments
+
+- [x] Core AI Data Cloud architecture and the storage, compute, and Cloud Services layers.
+- [x] Virtual warehouses: sizing, scale-up vs scale-out, multi-cluster, auto-suspend/resume, scaling policies, cache distinctions, and credit concepts.
+- [x] Micro-partitions, metadata, pruning, clustering concepts, and Query Profile fundamentals.
+- [x] Snowflake editions and feature availability (lesson/quiz).
+- [x] Database/schema/table hierarchy; table and view concepts; common data types; standard, transient, temporary, and external table distinctions.
+- [x] Snowsight, SnowSQL, Snowflake CLI distinction, connectors/drivers, SnowCD, and Snowpark concepts.
+- [x] Cortex AI, Snowflake ML, Notebooks, Streamlit in Snowflake, Git integration, and Apache Iceberg (modern platform sections; some feature details may be supplementary depending on the exam guide).
+- [x] Topic 2 fresh virtual warehouse assessment passed 10/10 (100%).
+
+### Remaining coverage to teach or explicitly verify before the Domain 1 final assessment
+
+- [ ] Complete catalog/object types not yet taught in a structured, assessed lesson: sequences; UDFs and UDTFs; stored procedures; streams; tasks; pipes. Some of these also overlap with loading, transformation, and automation domains; teach them in the domain where the current official guide places them and cross-reference here where appropriate.
+- [ ] Clarify Snowflake platform/data-cloud ecosystem concepts and native collaboration/discovery surfaces only to the extent the current COF-C03 guide includes them; avoid duplicating Domain 5 material.
+- [ ] Confirm whether data storage monitoring, storage usage views, and additional object/catalog metadata are scored Domain 1 objectives or better mapped to another domain using the current official guide.
+- [ ] Review any specific Domain 1 objective wording/feature list in the downloadable official COF-C03 Study Guide before declaring coverage complete.
+
+### Audit conclusion
+
+**Domain 1 is not yet ready for its final assessment.** Topic quizzes passed so far are evidence of topic-level learning, not proof that every current COF-C03 Domain 1 objective has been covered. We will first teach and assess the missing object/catalog concepts, verify the remaining items against the official study guide, then run the fresh Domain 1 assessment. Keep modern feature coverage clearly labelled as exam-core only where the official guide confirms it; otherwise treat it as supplementary platform knowledge.
+
+**Official certification reference:** https://learn.snowflake.com/en/certifications/snowpro-core-c03/
+
+
+
+## 13. Domain 1 progress update
+
+| Topic | Result | Status |
+|---|---:|---|
+| Topic 1 — Architecture | 5/5 (100%) | Passed |
+| Topic 2 — Warehouses | Quiz pending | Not complete |
+| Topic 3 — Micro-partitions | 5/5 (100%) | Passed |
+| Topic 4 — Clustering depth and Query Profile | 6/6 (100%) | Passed |
+| Topic 5 — Editions | 5/5 (100%) | Passed |
+| Topic 6 — Objects and data types | 6/8 (75%) | Remediation needed |
+| Topic 7 — Tools and connectivity | 5/6 (83%) | Remediation needed |
+
+Domain 1 remains in progress. Topic quizzes below 90% require remediation/retest. Labs remain unconfirmed until the learner reports successful execution. The Domain 1 final assessment has not yet been attempted.
+
+
+
+## Topic 2 — Virtual Warehouses: Assessment Attempt 1
+
+- Assessment: 8 questions
+- Score: 7/8 (87.5%)
+- Status: Retest required; completion threshold is 90%.
+- Correct: Q1–Q5, Q7–Q8.
+- Incorrect: Q6 (multi-select caching concepts).
+
+### Remediation — Snowflake caching
+
+- Result cache: stores a previously computed query result and can reuse it when Snowflake's reuse conditions are met.
+- Warehouse data cache: retains table data on warehouse-local SSD to reduce repeated remote reads.
+- These are distinct caching mechanisms.
+- Suspending a warehouse drops its local data cache; after resume, local cache may need to warm again.
+- Exam reminder: do not confuse result reuse with warehouse-local data caching.
+
+### Assessment record
+Attempt 1: 7/8 (87.5%). Below the 90% completion gate. Focused retest pending.
+
+
+
+## Topic 2 — Virtual Warehouses: Focused Retest Attempt 1
+
+- Focused retest: 3 questions.
+- Score: 1/3 (33.3%).
+- Status: Not passed; Topic 2 remains remediation required.
+- Correct: warehouse data cache stores table data on warehouse-local storage.
+- Incorrect: persisted query result cache reuse; warehouse-local cache behavior after suspension.
+
+### Focused remediation record
+- Persisted query result cache: can return an eligible previously computed query result without re-executing the query.
+- Warehouse data cache: caches table data on warehouse-local SSD for reuse by warehouse compute.
+- Suspending a warehouse drops its local data cache; after resume it may need to warm again.
+- Do not mark Topic 2 complete until a fresh retest reaches at least 90%.
+
+
+## Topic 6 — Objects and Data Types: Focused Remediation
+
+### Gap 1 — Temporary versus transient tables
+
+| Feature | Temporary table | Transient table |
+|---|---|---|
+| Lifetime | Current session only | Persists until explicitly dropped |
+| On session end | Automatically dropped | Remains |
+| Fail-safe | No | No |
+| Typical use | Session-specific intermediate data | Persistent staging/intermediate data where Fail-safe is not required |
+
+Temporary is about session scope; transient is a persistent table type with no Fail-safe. Do not use the terms interchangeably.
+
+### Gap 2 — NUMBER versus FLOAT
+
+| Type | Numeric behavior | Appropriate examples |
+|---|---|---|
+| NUMBER(p,s) | Exact decimal precision and scale | Currency and exact decimal quantities |
+| FLOAT | Approximate binary floating-point | Scientific measurements and approximate calculations |
+
+For money and exact decimal arithmetic, prefer NUMBER(p,s). FLOAT is approximate and can introduce representation/rounding differences.
+
+### Topic 6 remediation check — questions and explanations
+
+1. Which table remains after the session that created it ends: TEMPORARY or TRANSIENT?
+   **Answer: TRANSIENT.** A temporary table is session-scoped and is automatically dropped when that session ends.
+
+2. Which type is appropriate for an exact currency amount such as 1250.75: NUMBER(12,2) or FLOAT?
+   **Answer: NUMBER(12,2).** NUMBER is exact decimal; FLOAT is approximate.
+
+3. A staging table must persist across sessions but does not need Fail-safe. Which type is a suitable choice: TEMPORARY, TRANSIENT, or PERMANENT?
+   **Answer: TRANSIENT.** It persists until dropped and does not have Fail-safe.
+
+4. A query needs to find rows where EMAIL is missing. Which predicate is correct?
+   **Answer: EMAIL IS NULL.** NULL is tested with IS NULL, not = NULL.
+
+5. On a standard Snowflake table, is a PRIMARY KEY generally enforced?
+   **Answer: No.** Standard-table PRIMARY KEY, UNIQUE, and FOREIGN KEY constraints are generally informational; NOT NULL and CHECK are enforced. Hybrid tables differ.
+
+### Topic 6 next step
+A fresh topic assessment is required after this focused review. Topic 6 remains at 6/8 (75%) until the learner submits and passes a new assessment with at least 90%.
+
+
+### Topic 6 focused remediation check — Attempt 1
+
+- Score: 5/5 (100%).
+- Status: Remediation check passed; proceed to a fresh full topic assessment.
+- Q1 B — TRANSIENT persists after the creating session ends; TEMPORARY is session-scoped.
+- Q2 B — NUMBER(12,2) represents exact decimal currency values; FLOAT is approximate.
+- Q3 C — TRANSIENT is suitable for persistent staging where Fail-safe is not required.
+- Q4 B — EMAIL IS NULL is the correct NULL predicate.
+- Q5 B — PRIMARY KEY constraints on standard Snowflake tables are generally informational, not enforced.
+
+A focused remediation check is not a replacement for the fresh Topic 6 topic assessment. Topic 6 remains pending the full assessment completion gate (at least 90%).
+
+
+### Topic 6 — Fresh full assessment (Attempt 1)
+
+- Assessment: 10 original exam-style questions.
+- Score: 10/10 (100%).
+- Status: PASSED — meets the 90% topic completion gate.
+- Q1 B — Fully qualified object name is DATABASE.SCHEMA.TABLE.
+- Q2 B — A standard view primarily stores its SQL query definition.
+- Q3 C — A temporary table is dropped when its creating session ends.
+- Q4 B — VARIANT supports flexible semi-structured values.
+- Q5 B — NUMBER(12,2) is exact decimal and appropriate for currency.
+- Q6 C — IS NULL is the correct NULL predicate.
+- Q7 B — PRIMARY KEY, UNIQUE, and FOREIGN KEY constraints on standard tables are generally informational.
+- Q8 B — TIMESTAMP_LTZ uses UTC storage and session time zone behavior for operations/display.
+- Q9 A — Standard views store a query definition; materialized views store precomputed results.
+- Q10 B — External tables reference data in external storage through an external stage.
+
+Topic 6 is complete. The lab instructions have been provided, but actual execution in the learner's account remains unconfirmed.
+
+
+
+## Topic 7 — Focused remediation retest (passed)
+
+**Assessment:** SnowCD vs SnowSQL distinction  
+**Score:** 3/3 (100%) — remediation passed.
+
+| Question | Learner answer | Result | Explanation |
+|---|---|---|---|
+| 1. Which tool diagnoses network/connectivity problems? | B — SnowCD | Correct | SnowCD helps diagnose connectivity to Snowflake endpoints and network configuration. |
+| 2. Which tool executes SQL scripts from a terminal? | C — SnowSQL | Correct | SnowSQL is the command-line SQL client used to connect and execute SQL. |
+| 3. What is the key distinction? | C — SnowCD diagnoses connectivity; SnowSQL is the SQL command-line client | Correct | These tools serve different purposes: diagnostics versus SQL execution. |
+
+**Status:** Focused remediation cleared. Topic 7 still requires a fresh comprehensive assessment before it is marked passed. The pass threshold for the next 10-question assessment is 9/10 (90%).
+
+
+
+
+## Topic 7 — Comprehensive assessment (passed)
+
+**Assessment:** Snowflake interfaces, tools, connectors, drivers, and Snowpark  
+**Score:** 10/10 (100%) — passed (required: 9/10).
+
+| Q | Correct answer | Explanation |
+|---|---|---|
+| 1 | B — Snowsight | Browser-based interface for worksheets, SQL execution, and monitoring. |
+| 2 | C — SnowCD | Connectivity diagnostic utility for investigating network paths and endpoint reachability. |
+| 3 | C — SnowSQL | Command-line SQL client for terminal-based SQL execution and scripting. |
+| 4 | A — JDBC | Standard Java database connectivity interface. |
+| 5 | B — Snowflake Connector for Python | Enables Python applications and scripts to connect to Snowflake. |
+| 6 | C — Snowpark | Programming-language APIs for data processing, with supported workloads executed in Snowflake. |
+| 7 | A — ODBC | Widely supported database connectivity interface used by BI and other applications. |
+| 8 | B — Connect external applications programmatically | Drivers and connectors provide application-to-Snowflake connectivity; they do not replace authorization. |
+| 9 | B — SnowCD | A useful next diagnostic step for investigating connectivity from an application environment. |
+| 10 | B — Snowsight is browser-based; SnowSQL is command-line | They are distinct user interfaces with different interaction models. |
+
+**Status:** Topic 7 passed. The earlier 5/6 first attempt and 3/3 focused remediation remain part of the learning record; this fresh comprehensive assessment is the completion result.
+
+
+
+
+## Domain 1 progress update — Topic 7 complete
+
+| Topic | Latest completion result | Status |
+|---|---:|---|
+| Topic 7 — Tools, interfaces, connectors, and Snowpark | Comprehensive assessment 10/10 (100%); focused remediation 3/3 | Passed |
+
+
+
+
+## Topic 2 — Virtual Warehouses: Fresh caching assessment (passed)
+
+**Assessment:** Fresh 10-question assessment covering persisted query result cache, warehouse-local data cache, suspension behavior, vertical scaling, multi-cluster scaling, scaling policies, and warehouse sizing.
+
+**Score:** 10/10 (100%) — PASSED. Completion threshold: 9/10 (90%).
+
+| Q | Learner answer | Result | Explanation |
+|---|---|---|---|
+| 1 | B — Results from eligible previously executed queries | Correct | The persisted query result cache can reuse eligible prior query results without recomputing them. |
+| 2 | B — Warehouse data cache | Correct | Warehouse-local SSD cache retains table data to reduce repeated remote reads. |
+| 3 | C — It is dropped; it may need to warm again after resume | Correct | Suspending a warehouse drops its local data cache; the cache can warm again as queries read data after resume. |
+| 4 | A and C — Eligible repeated queries may return without warehouse execution; reuse is subject to eligibility rules | Correct | Persisted result caching is distinct from warehouse-local data caching and is subject to reuse conditions. Warehouse suspension does not simply clear the persisted result cache. |
+| 5 | A — Persisted query result cache | Correct | An eligible repeated query may reuse its previously computed result. |
+| 6 | B — The warehouse-local data cache had to warm again | Correct | The first query after resume may need to fetch data; subsequent queries may benefit from warmed local cache. |
+| 7 | A — Increase compute resources per cluster | Correct | Resizing from X-Small to Large is vertical scaling: more compute capacity per cluster. |
+| 8 | A and C — Handle concurrent workloads/reduce queueing; add clusters based on workload and scaling policy | Correct | Multi-cluster warehouses scale out to serve concurrency. They do not guarantee that one query will run faster and do not add storage. |
+| 9 | B — Standard | Correct | Standard scaling policy generally prioritizes responsiveness to workload demand; Economy prioritizes utilization and may wait longer before adding clusters. |
+| 10 | C — Warehouse size defines compute resources per cluster; do not assume a universal physical node count | Correct | Snowflake abstracts underlying infrastructure; warehouse size describes compute capacity per cluster, not a universal published physical node count. |
+
+**Remediation outcome:** The previously weak caching concepts are now cleared by a fresh full assessment. Persisted query result cache stores reusable query results; warehouse data cache stores table data locally on warehouse compute. Warehouse suspension drops the local data cache.
+
+**Topic 2 status:** PASSED — fresh assessment 10/10 (100%). The earlier 7/8 attempt and 1/3 focused retest remain in the learning history; this fresh assessment is the completion result.
+
+
+
+
+## End-to-end capstone lab — E-commerce analytics on Snowflake
+
+**Goal:** Practise the core Domain 1 concepts in one workflow: compute, database objects, data types, SQL transformations, semi-structured data, views, micro-partition diagnostics, programmable objects, streams, tasks, and metadata inspection.
+
+**Time:** 90–120 minutes. **Cost control:** use X-Small and auto-suspend. Suspend/drop resources when finished.
+
+### Architecture
+
+~~~text
+Snowsight / SnowSQL
+       |
+Cloud Services: authentication, metadata, optimizer
+       |
+CERT_D1_WH (X-Small compute)
+       |
+CERT_D1_DB / ECOMMERCE
+       |-- CUSTOMERS, PRODUCTS, ORDERS
+       |-- ORDER_SUMMARY_V
+       |-- ORDERS_STREAM
+       |-- COUNT_ORDERS_TASK (optional)
+       |
+Micro-partitions -> metadata/pruning -> Query Profile
+~~~
+
+### Step 1 — Create compute and database objects
+
+Run with a role that has the required privileges.
+
+~~~sql
+CREATE WAREHOUSE IF NOT EXISTS CERT_D1_WH
+  WAREHOUSE_SIZE = 'XSMALL'
+  AUTO_SUSPEND = 60
+  AUTO_RESUME = TRUE
+  INITIALLY_SUSPENDED = TRUE;
+
+CREATE DATABASE IF NOT EXISTS CERT_D1_DB;
+CREATE SCHEMA IF NOT EXISTS CERT_D1_DB.ECOMMERCE;
+
+USE WAREHOUSE CERT_D1_WH;
+USE DATABASE CERT_D1_DB;
+USE SCHEMA ECOMMERCE;
+
+SELECT CURRENT_ROLE(), CURRENT_WAREHOUSE(),
+       CURRENT_DATABASE(), CURRENT_SCHEMA();
+
+SHOW WAREHOUSES LIKE 'CERT_D1_WH';
+SHOW DATABASES LIKE 'CERT_D1_DB';
+SHOW SCHEMAS IN DATABASE CERT_D1_DB;
+~~~
+
+**Checkpoint:** Explain which architecture layer authenticates and optimizes, which executes SQL, and which persists table data.
+
+### Step 2 — Create tables and insert representative e-commerce data
+
+~~~sql
+CREATE OR REPLACE TABLE CUSTOMERS (
+  CUSTOMER_ID NUMBER(10,0),
+  CUSTOMER_NAME VARCHAR(100),
+  EMAIL VARCHAR(200),
+  SIGNUP_DATE DATE,
+  IS_ACTIVE BOOLEAN,
+  PROFILE VARIANT
+);
+
+CREATE OR REPLACE TABLE PRODUCTS (
+  PRODUCT_ID NUMBER(10,0),
+  PRODUCT_NAME VARCHAR(100),
+  CATEGORY VARCHAR(50),
+  UNIT_PRICE NUMBER(12,2)
+);
+
+CREATE OR REPLACE TABLE ORDERS (
+  ORDER_ID NUMBER(10,0),
+  CUSTOMER_ID NUMBER(10,0),
+  ORDER_DATE DATE,
+  STATUS VARCHAR(30),
+  ORDER_TOTAL NUMBER(12,2),
+  ORDER_METADATA VARIANT
+);
+
+INSERT INTO CUSTOMERS VALUES
+(1,'Asha Rao','asha@example.com','2025-01-10',TRUE,PARSE_JSON('{"tier":"gold","city":"Hyderabad"}')),
+(2,'Ravi Kumar','ravi@example.com','2025-02-15',TRUE,PARSE_JSON('{"tier":"silver","city":"Chennai"}')),
+(3,'Mina Das','mina@example.com','2025-03-20',FALSE,PARSE_JSON('{"tier":"bronze","city":"Pune"}'));
+
+INSERT INTO PRODUCTS VALUES
+(101,'Laptop','Electronics',75000.00),
+(102,'Headphones','Electronics',2500.00),
+(103,'Desk','Furniture',12000.00);
+
+INSERT INTO ORDERS VALUES
+(1001,1,'2025-04-01','SHIPPED',77500.00,PARSE_JSON('{"channel":"web","priority":true}')),
+(1002,2,'2025-04-02','PROCESSING',2500.00,PARSE_JSON('{"channel":"mobile"}')),
+(1003,1,'2025-04-03','SHIPPED',12000.00,PARSE_JSON('{"channel":"web"}')),
+(1004,3,'2025-04-04','CANCELLED',75000.00,PARSE_JSON('{"channel":"store"}')),
+(1005,2,'2025-04-05','SHIPPED',2500.00,PARSE_JSON('{"channel":"mobile"}'));
+~~~
+
+**Checkpoint:** Query PROFILE:tier::STRING from CUSTOMERS. Explain why VARIANT is suitable for semi-structured attributes and why NUMBER(12,2) is preferable to FLOAT for exact currency.
+
+### Step 3 — Transform data and create a view
+
+~~~sql
+SELECT o.ORDER_ID, c.CUSTOMER_NAME, o.ORDER_DATE,
+       o.STATUS, o.ORDER_TOTAL,
+       o.ORDER_METADATA:channel::STRING AS SALES_CHANNEL
+FROM ORDERS o
+JOIN CUSTOMERS c ON c.CUSTOMER_ID = o.CUSTOMER_ID
+WHERE o.ORDER_DATE >= '2025-04-01'
+ORDER BY o.ORDER_DATE;
+
+CREATE OR REPLACE VIEW ORDER_SUMMARY_V AS
+SELECT STATUS, COUNT(*) AS ORDER_COUNT,
+       SUM(ORDER_TOTAL) AS TOTAL_VALUE
+FROM ORDERS
+GROUP BY STATUS;
+
+SELECT * FROM ORDER_SUMMARY_V ORDER BY STATUS;
+~~~
+
+**Checkpoint:** A standard view stores its query definition; a materialized view stores precomputed results.
+
+### Step 4 — Inspect micro-partitions, pruning, and Query Profile
+
+~~~sql
+SELECT COUNT(*) FROM ORDERS
+WHERE ORDER_DATE = '2025-04-03';
+
+SELECT SYSTEM$CLUSTERING_INFORMATION(
+  'CERT_D1_DB.ECOMMERCE.ORDERS',
+  '(ORDER_DATE)'
+);
+~~~
+
+In Snowsight, open Query History, select the filtered query, and inspect Query Profile. Find the TableScan operator and note partitions scanned versus total partitions when displayed.
+
+**Checkpoint:** Explain how metadata enables pruning, what clustering depth/overlap indicates, and why this tiny dataset is not a meaningful performance benchmark. For a larger table, compare selective filters and inspect actual scan metrics.
+
+### Step 5 — Create programmable objects
+
+~~~sql
+CREATE OR REPLACE SEQUENCE ORDER_SEQ
+  START = 2000 INCREMENT = 1;
+SELECT ORDER_SEQ.NEXTVAL;
+
+CREATE OR REPLACE FUNCTION ADD_TAX(AMOUNT NUMBER(12,2))
+RETURNS NUMBER(12,2)
+LANGUAGE SQL
+AS
+$$ AMOUNT * 1.10 $$;
+
+SELECT ADD_TAX(100.00);
+
+CREATE OR REPLACE PROCEDURE GET_ORDER_COUNT()
+RETURNS NUMBER
+LANGUAGE SQL
+AS
+$$
+DECLARE N NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO :N FROM ORDERS;
+  RETURN N;
+END;
+$$;
+
+CALL GET_ORDER_COUNT();
+~~~
+
+**Checkpoint:** Sequence uses NEXTVAL; scalar UDF returns a value; UDTF returns rows and is invoked through TABLE(...); stored procedure is invoked with CALL.
+
+### Step 6 — Track changes with a stream
+
+~~~sql
+CREATE OR REPLACE STREAM ORDERS_STREAM ON TABLE ORDERS;
+
+UPDATE ORDERS
+SET STATUS = 'DELIVERED'
+WHERE ORDER_ID = 1001;
+
+SELECT ORDER_ID, STATUS,
+       METADATA$ACTION,
+       METADATA$ISUPDATE,
+       METADATA$ROW_ID
+FROM ORDERS_STREAM;
+~~~
+
+A SELECT inspects stream data but does not consume/advance its offset. A committed DML statement that consumes stream records advances the offset. Updates are represented through old/new row change records.
+
+### Step 7 — Optional task automation
+
+Run only if your role has task privileges. A newly created task is suspended by default. Resume it only when you are ready to test, then suspend it.
+
+~~~sql
+CREATE OR REPLACE TASK COUNT_ORDERS_TASK
+  WAREHOUSE = CERT_D1_WH
+  SCHEDULE = '5 MINUTE'
+AS
+  INSERT INTO ORDER_CHANGES
+  SELECT ORDER_ID, STATUS, 'SNAPSHOT', FALSE
+  FROM ORDERS
+  WHERE ORDER_ID = -1;
+
+SHOW TASKS LIKE 'COUNT_ORDERS_TASK';
+-- Optional:
+ALTER TASK COUNT_ORDERS_TASK RESUME;
+EXECUTE TASK COUNT_ORDERS_TASK;
+ALTER TASK COUNT_ORDERS_TASK SUSPEND;
+~~~
+
+Before running the task, create its target table:
+
+~~~sql
+CREATE TABLE IF NOT EXISTS ORDER_CHANGES (
+  ORDER_ID NUMBER,
+  NEW_STATUS VARCHAR(30),
+  CHANGE_ACTION VARCHAR(20),
+  IS_UPDATE BOOLEAN
+);
+~~~
+
+For stream-triggered processing, study WHEN SYSTEM$STREAM_HAS_DATA('ORDERS_STREAM'). Tasks can use a user-managed warehouse or Snowflake-managed serverless compute.
+
+### Step 8 — Inspect stages, pipes, and objects
+
+~~~sql
+SHOW STAGES;
+SHOW PIPES;
+SHOW FILE FORMATS;
+SHOW TABLES IN SCHEMA CERT_D1_DB.ECOMMERCE;
+SHOW STREAMS IN SCHEMA CERT_D1_DB.ECOMMERCE;
+SHOW TASKS IN SCHEMA CERT_D1_DB.ECOMMERCE;
+~~~
+
+Optional CSV extension: upload the supplied customers.csv, products.csv, and orders.csv to an internal stage through Snowsight, define a CSV file format, and use COPY INTO to load staging tables. Snowpipe pipes define a COPY INTO statement and support automated continuous ingestion; auto-ingest also requires cloud event-notification configuration.
+
+### Step 9 — Suspend and clean up
+
+~~~sql
+ALTER WAREHOUSE CERT_D1_WH SUSPEND;
+
+-- Run only after reviewing results and when you no longer need the lab:
+DROP DATABASE IF EXISTS CERT_D1_DB;
+DROP WAREHOUSE IF EXISTS CERT_D1_WH;
+~~~
+
+Dropping the database removes its lab objects. Do not run cleanup until you have finished reviewing the lab.
+
+### Capstone completion checklist
+
+- [ ] Created warehouse, database, and schema; explained the three architecture layers.
+- [ ] Created tables using NUMBER, VARCHAR, DATE, BOOLEAN, and VARIANT.
+- [ ] Queried relational and semi-structured data.
+- [ ] Created and queried a standard view.
+- [ ] Inspected clustering information and Query Profile.
+- [ ] Created and called a sequence, scalar UDF, and stored procedure.
+- [ ] Created a stream and inspected change metadata.
+- [ ] Explored task scheduling, stages, and pipe metadata.
+- [ ] Suspended and cleaned up lab resources.
+
+**Self-review:** Why does a multi-cluster warehouse mainly help concurrency? How does warehouse data cache differ from persisted query result cache? Why is there no universal fixed physical node count per warehouse size? What are the distinct roles of a pipe, stream, and task?
+
+## Domain 1 final assessment — result and remediation
+
+- **Set 1:** 9/10 (90%) — passed.
+- **Set 2:** 10/10 (100%) — passed.
+- **Set 3:** 10/10 (100%) — passed.
+- **Final score:** **29/30 (96.67%) — Domain 1 PASSED.**
+
+The only missed response was the Set 1 multi-select question about multi-cluster warehouses. Correct concept: multi-cluster warehouses add clusters to improve concurrency and help manage queuing; they do not automatically make an individual query faster. This distinction was reviewed in feedback.
+
+**Completion gate:** Domain 1 final assessment exceeded the required 90%. Proceed to Domain 2.
