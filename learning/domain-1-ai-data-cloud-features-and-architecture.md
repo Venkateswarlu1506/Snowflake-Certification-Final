@@ -1548,3 +1548,23 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 |---|---:|---|
 | Topic 7 — Tools, interfaces, connectors, and Snowpark | Comprehensive assessment 10/10 (100%); focused remediation 3/3 | Passed |
 
+
+
+## Topic 8 — Section 1: Snowflake Cortex AI
+
+**Coverage:** Cortex AI purpose and use cases; AI functions for sentiment, summarization, translation, extraction, completion, and embeddings; distinction between Cortex AI and traditional ML; permissions, regional availability, and usage costs.
+
+**Hands-on lab status:** Learner confirmed successful execution in their Snowflake account of the `CORTEX_REVIEW_LAB` setup and `AI_SENTIMENT` query. This is a learner-confirmed execution.
+
+**Knowledge check:** 5/5 (100%) — passed.
+
+| Question | Correct answer | Explanation |
+|---|---|---|
+| 1 | B — AI_SENTIMENT | Analyzes sentiment expressed in text. |
+| 2 | C — AI_EMBED | Creates vector embeddings used in similarity and semantic search use cases. |
+| 3 | A — AI_SUMMARIZE | Produces a concise summary of supported input content. |
+| 4 | B — Database and account privileges/roles | Cortex AI functions require the applicable account-level privilege and an appropriate database role. |
+| 5 | C — Availability and preview status vary | Function availability and feature status can vary by region and function. |
+
+**Section status:** Complete. Next section: Snowflake ML.
+
