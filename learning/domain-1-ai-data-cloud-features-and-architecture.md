@@ -1484,3 +1484,22 @@ A fresh topic assessment is required after this focused review. Topic 6 remains 
 - Q5 B — PRIMARY KEY constraints on standard Snowflake tables are generally informational, not enforced.
 
 A focused remediation check is not a replacement for the fresh Topic 6 topic assessment. Topic 6 remains pending the full assessment completion gate (at least 90%).
+
+
+### Topic 6 — Fresh full assessment (Attempt 1)
+
+- Assessment: 10 original exam-style questions.
+- Score: 10/10 (100%).
+- Status: PASSED — meets the 90% topic completion gate.
+- Q1 B — Fully qualified object name is DATABASE.SCHEMA.TABLE.
+- Q2 B — A standard view primarily stores its SQL query definition.
+- Q3 C — A temporary table is dropped when its creating session ends.
+- Q4 B — VARIANT supports flexible semi-structured values.
+- Q5 B — NUMBER(12,2) is exact decimal and appropriate for currency.
+- Q6 C — IS NULL is the correct NULL predicate.
+- Q7 B — PRIMARY KEY, UNIQUE, and FOREIGN KEY constraints on standard tables are generally informational.
+- Q8 B — TIMESTAMP_LTZ uses UTC storage and session time zone behavior for operations/display.
+- Q9 A — Standard views store a query definition; materialized views store precomputed results.
+- Q10 B — External tables reference data in external storage through an external stage.
+
+Topic 6 is complete. The lab instructions have been provided, but actual execution in the learner's account remains unconfirmed.
