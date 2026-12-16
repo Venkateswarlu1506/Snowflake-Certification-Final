@@ -1162,3 +1162,235 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('DB.SCHEMA.TABLE');
 - [CREATE WAREHOUSE SQL reference](https://docs.snowflake.com/en/sql-reference/sql/create-warehouse)
 - [Snowflake key concepts](https://docs.snowflake.com/en/user-guide/intro-key-concepts)
 
+
+---
+## 11. Topic 6 — Databases, schemas, tables, views, and data types
+
+### Object hierarchy
+Account → Database → Schema → Objects (tables, views, stages, and other schema objects).
+Fully qualified names use DATABASE.SCHEMA.OBJECT, for example CERTIFICATION_DB.ECOMMERCE.ORDERS.
+
+```sql
+CREATE DATABASE IF NOT EXISTS CERTIFICATION_DB;
+CREATE SCHEMA IF NOT EXISTS CERTIFICATION_DB.TOPIC6_LAB;
+USE DATABASE CERTIFICATION_DB;
+USE SCHEMA TOPIC6_LAB;
+SHOW DATABASES;
+SHOW SCHEMAS IN DATABASE CERTIFICATION_DB;
+SHOW TABLES IN SCHEMA CERTIFICATION_DB.TOPIC6_LAB;
+```
+
+### Tables, views, and table types
+- Tables store data in Snowflake-managed storage.
+- A standard view stores a SQL query definition, not a separate copy of result rows.
+- A materialized view stores precomputed results and has separate maintenance/cost considerations.
+- Permanent tables are persistent; Time Travel and Fail-safe depend on retention and applicable rules.
+- Transient tables have no Fail-safe and limited Time Travel retention.
+- Temporary tables are session-scoped and dropped when the session ends.
+- External tables reference data in external storage through an external stage; they do not store those file rows as regular Snowflake table data.
+
+```sql
+CREATE TABLE CUSTOMERS (
+  CUSTOMER_ID NUMBER,
+  CUSTOMER_NAME VARCHAR(100),
+  EMAIL VARCHAR(200)
+);
+CREATE VIEW CUSTOMER_EMAILS AS
+SELECT CUSTOMER_ID, EMAIL FROM CUSTOMERS;
+CREATE TRANSIENT TABLE STAGING_ORDERS (ORDER_ID NUMBER);
+CREATE TEMPORARY TABLE SESSION_ORDERS (ORDER_ID NUMBER);
+```
+
+### Common data types
+| Category | Types | Use |
+|---|---|---|
+| Exact numeric | NUMBER(p,s), INTEGER | Exact numbers and financial values |
+| Approximate numeric | FLOAT | Floating-point calculations |
+| Strings | VARCHAR, STRING, TEXT, CHAR | Text |
+| Date/time | DATE, TIME, TIMESTAMP_NTZ, TIMESTAMP_LTZ, TIMESTAMP_TZ | Dates and times |
+| Logical | BOOLEAN | TRUE/FALSE/NULL |
+| Binary | BINARY | Binary values |
+| Semi-structured | VARIANT, OBJECT, ARRAY | Flexible values, key-value objects, ordered collections |
+| Spatial | GEOGRAPHY, GEOMETRY | Geographic and geometric data |
+
+NUMBER is exact; FLOAT is approximate. NTZ has no time-zone semantics. LTZ is stored in UTC and operated on/displayed using the session time zone. TZ stores timestamp with time-zone offset information.
+
+### Semi-structured data
+VARIANT can hold flexible semi-structured values; OBJECT represents key-value pairs; ARRAY represents ordered collections.
+
+```sql
+CREATE TABLE RAW_ORDERS (ORDER_ID NUMBER, ORDER_DETAILS VARIANT);
+INSERT INTO RAW_ORDERS
+SELECT 1001, PARSE_JSON('{"customer":"Ravi","items":["Laptop","Mouse"],"total":75000}');
+SELECT ORDER_DETAILS:customer::VARCHAR,
+       ORDER_DETAILS:total::NUMBER
+FROM RAW_ORDERS;
+```
+
+Colon notation accesses a field; double-colon notation casts the extracted value.
+
+### NULLs and constraints
+Use IS NULL / IS NOT NULL, not equals NULL. On standard Snowflake tables, NOT NULL and CHECK are enforced; PRIMARY KEY, UNIQUE, and FOREIGN KEY constraints are generally informational and not enforced. Hybrid tables have different constraint behavior.
+
+```sql
+SELECT * FROM CUSTOMERS WHERE EMAIL IS NULL;
+CREATE TABLE CUSTOMER_CHECK (
+  CUSTOMER_ID NUMBER NOT NULL,
+  AGE NUMBER CHECK (AGE >= 0)
+);
+```
+
+### Snowsight and SnowSQL lab
+```sql
+CREATE SCHEMA IF NOT EXISTS TOPIC6_LAB;
+USE SCHEMA TOPIC6_LAB;
+CREATE OR REPLACE TABLE CUSTOMER_PROFILE (
+  CUSTOMER_ID NUMBER(10,0), CUSTOMER_NAME VARCHAR(100),
+  SIGNUP_DATE DATE, IS_ACTIVE BOOLEAN, PROFILE VARIANT
+);
+INSERT INTO CUSTOMER_PROFILE
+SELECT 101, 'Ravi', '2026-01-15'::DATE, TRUE,
+       PARSE_JSON('{"city":"Nellore","membership":"Gold"}');
+CREATE OR REPLACE VIEW ACTIVE_CUSTOMERS AS
+SELECT CUSTOMER_ID, CUSTOMER_NAME, PROFILE:city::VARCHAR AS CITY
+FROM CUSTOMER_PROFILE WHERE IS_ACTIVE = TRUE;
+SELECT * FROM ACTIVE_CUSTOMERS;
+DESCRIBE TABLE CUSTOMER_PROFILE;
+SHOW VIEWS IN SCHEMA TOPIC6_LAB;
+```
+Run in Snowsight and through SnowSQL with appropriate privileges. Expected view result: Ravi, Nellore. Actual lab execution has not been confirmed.
+
+### Topic 6 quiz result and remediation
+**Score: 6/8 (75%) — below the 90% completion target.**
+- Q1 B — DATABASE.SCHEMA.TABLE.
+- Q2 A — standard view stores its query definition, not a separate result copy.
+- Q3 C — temporary tables are session-scoped. Submitted answer incorrect.
+- Q4 B — VARIANT stores flexible semi-structured values.
+- Q5 B — NUMBER(10,2) is exact and appropriate for currency; FLOAT is approximate. Submitted answer incorrect.
+- Q6 C — use IS NULL.
+- Q7 C — PRIMARY KEY is generally not enforced on standard tables.
+- Q8 B — TIMESTAMP_LTZ uses UTC storage and the session time zone for operations/display.
+Remediation: temporary versus transient tables; exact NUMBER versus approximate FLOAT. Re-test before the Domain 1 assessment.
+
+### Topic 6 exam traps
+A standard view is not a materialized view; temporary is session-scoped while transient is not; transient has no Fail-safe; external tables reference external files; NUMBER is exact while FLOAT is approximate; use IS NULL; standard-table primary/unique/foreign key constraints are generally informational.
+
+---
+## 12. Topic 7 — Snowflake tools, interfaces, connectors, drivers, and Snowpark
+
+### Connectivity landscape
+Users and applications interact with Snowflake through Snowsight, command-line tools, language connectors, and database drivers. These are client access methods, not replacements for Snowflake storage, compute, or Cloud Services layers.
+
+### Tool comparison
+| Tool/component | Main purpose |
+|---|---|
+| Snowsight | Browser-based interface for worksheets, exploration, monitoring, administration |
+| SnowSQL | Legacy command-line SQL client; executes SQL scripts and supports data workflows |
+| Snowflake CLI | Newer command-line interface for modern development and management workflows |
+| Python Connector | Python application connectivity and SQL execution |
+| JDBC Driver | Java application connectivity |
+| ODBC Driver | ODBC-compatible application connectivity |
+| .NET Driver | .NET application connectivity |
+| Node.js Driver | Node.js application connectivity |
+| Snowpark | APIs for data-processing applications using Python, Java, and Scala |
+| SnowCD | Connectivity diagnostic tool |
+
+### Snowsight
+Snowsight is the browser-based UI for worksheets, object exploration, Query History, Query Profile, warehouse monitoring, and supported administration.
+```sql
+SELECT CURRENT_VERSION(), CURRENT_USER(), CURRENT_ROLE(),
+       CURRENT_WAREHOUSE(), CURRENT_DATABASE(), CURRENT_SCHEMA();
+```
+
+### SnowSQL and Snowflake CLI
+SnowSQL is Snowflake's legacy command-line SQL client:
+```bash
+snowsql -a <account_identifier> -u <username>
+snowsql -c myconnection -f script.sql
+```
+Snowflake CLI is the newer CLI for broader modern development and project workflows. Do not conflate it with SnowSQL or Snowsight.
+
+### Connectors and drivers
+A connector or driver enables an application to communicate with Snowflake through a supported programming interface. Match the technology to the application: Python Connector for Python; JDBC for Java; ODBC for ODBC-compatible tools; .NET and Node.js drivers for their respective environments. Use secure authentication and secret management; never commit credentials.
+
+Python example:
+```python
+import snowflake.connector
+conn = snowflake.connector.connect(
+    account="your_account", user="your_user",
+    password="retrieve_securely",
+    warehouse="CERTIFICATION_WH",
+    database="CERTIFICATION_DB", schema="ECOMMERCE"
+)
+cur = conn.cursor()
+cur.execute("SELECT CURRENT_DATABASE()")
+print(cur.fetchone())
+```
+
+### Snowpark
+Snowpark provides language APIs for data processing in Snowflake. DataFrame transformations are generally executed in Snowflake rather than requiring all source data to be downloaded locally.
+```python
+df = session.table("ORDERS")
+result = (df.filter("STATUS = 'COMPLETED'")
+            .group_by("CUSTOMER_ID").count())
+result.show()
+```
+
+### SnowCD
+SnowCD is the Snowflake Connectivity Diagnostic tool. It helps investigate connectivity problems between a client environment and Snowflake. It is not a SQL editor, connector, or query optimizer.
+
+### Snowsight and SnowSQL hands-on lab
+Snowsight worksheet:
+```sql
+SELECT CURRENT_VERSION();
+SELECT CURRENT_USER();
+SELECT CURRENT_ROLE();
+SELECT CURRENT_WAREHOUSE();
+SELECT CURRENT_DATABASE();
+SELECT CURRENT_SCHEMA();
+SHOW DATABASES;
+SHOW WAREHOUSES;
+```
+Open Query History and inspect query details and Query Profile.
+
+SnowSQL terminal:
+```bash
+snowsql -c myconnection
+```
+Then execute:
+```sql
+SELECT CURRENT_VERSION();
+SHOW DATABASES;
+SHOW WAREHOUSES;
+```
+The same SQL can be run from either interface; connection setup and user experience differ. Query Profile's graphical operator view is in Snowsight.
+
+### Topic 7 quiz result and remediation
+**Score: 5/6 (83%) — below the 90% topic completion target.**
+1. B — Snowsight. Correct: browser-based interface.
+2. C — SnowCD. Submitted answer D (SnowSQL) was incorrect. SnowCD diagnoses connectivity; SnowSQL is a legacy command-line SQL client.
+3. B — JDBC. Correct for Java applications.
+4. B — Snowpark data-processing APIs. Correct.
+5. B — SnowSQL is a legacy command-line SQL client. Correct.
+6. A — Python Connector. Correct for Python applications.
+Remediation: distinguish SnowCD (connectivity diagnostics) from SnowSQL (command-line SQL client). Retest before the Domain 1 assessment.
+
+### Topic 7 exam traps and takeaways
+Snowsight is the browser UI; SnowSQL is a legacy command-line SQL client; Snowflake CLI is the newer CLI; SnowCD diagnoses connectivity; JDBC is for Java; Python Connector is for Python; Snowpark provides language APIs for processing data in Snowflake.
+
+Lab instructions were provided; actual Snowsight/SnowSQL execution and successful Python connection have not been confirmed.
+
+---
+## 13. Domain 1 progress update
+
+| Topic | Result | Status |
+|---|---:|---|
+| Topic 1 — Architecture | 5/5 (100%) | Passed |
+| Topic 2 — Warehouses | Quiz pending | Not complete |
+| Topic 3 — Micro-partitions | 5/5 (100%) | Passed |
+| Topic 4 — Clustering depth and Query Profile | 6/6 (100%) | Passed |
+| Topic 5 — Editions | 5/5 (100%) | Passed |
+| Topic 6 — Objects and data types | 6/8 (75%) | Remediation needed |
+| Topic 7 — Tools and connectivity | 5/6 (83%) | Remediation needed |
+
+Domain 1 remains in progress. Topic quizzes below 90% require remediation/retest. Labs remain unconfirmed until the learner reports successful execution. The Domain 1 final assessment has not yet been attempted.
