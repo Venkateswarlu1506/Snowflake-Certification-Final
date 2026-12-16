@@ -1592,3 +1592,23 @@ Topic 6 is complete. The lab instructions have been provided, but actual executi
 
 **Lab completion update:** Learner requested that the `CUSTOMER_FEATURES` SQL feature-view lab be marked completed. Status updated to completed at learner request.
 
+
+
+## Topic 8 — Section 3: Snowflake Notebooks and Streamlit in Snowflake
+
+**Coverage:** Notebook purpose, SQL/Python cells, sessions and runtimes; Streamlit application purpose and architecture; comparison of notebooks and Streamlit; sample SQL/Python use cases.
+
+**Knowledge check:** 5/5 (100%) — passed.
+
+| Question | Correct answer | Explanation |
+|---|---|---|
+| 1 | B — Interactive SQL and Python development | Snowflake Notebooks provide an interactive development environment for SQL, Python, analytics, and ML workflows. |
+| 2 | A — Build interactive data applications | Streamlit in Snowflake supports Python-based interactive data apps. |
+| 3 | B — Individual unit of code or content | Notebook cells contain executable code or other notebook content. |
+| 4 | B — Interactive sales dashboard with filters | Streamlit is suited to dashboards and interactive data applications. |
+| 5 | B — Notebooks for development; Streamlit for data apps | They have distinct primary purposes. |
+
+**Hands-on SQL lab status:** Learner replied "done" to the instruction to run the customer sales aggregation query and submit the quiz; marked completed based on learner confirmation.
+
+**Section status:** Passed. Next: Git integration and Apache Iceberg tables.
+
