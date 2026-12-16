@@ -1471,3 +1471,16 @@ For money and exact decimal arithmetic, prefer NUMBER(p,s). FLOAT is approximate
 
 ### Topic 6 next step
 A fresh topic assessment is required after this focused review. Topic 6 remains at 6/8 (75%) until the learner submits and passes a new assessment with at least 90%.
+
+
+### Topic 6 focused remediation check — Attempt 1
+
+- Score: 5/5 (100%).
+- Status: Remediation check passed; proceed to a fresh full topic assessment.
+- Q1 B — TRANSIENT persists after the creating session ends; TEMPORARY is session-scoped.
+- Q2 B — NUMBER(12,2) represents exact decimal currency values; FLOAT is approximate.
+- Q3 C — TRANSIENT is suitable for persistent staging where Fail-safe is not required.
+- Q4 B — EMAIL IS NULL is the correct NULL predicate.
+- Q5 B — PRIMARY KEY constraints on standard Snowflake tables are generally informational, not enforced.
+
+A focused remediation check is not a replacement for the fresh Topic 6 topic assessment. Topic 6 remains pending the full assessment completion gate (at least 90%).
