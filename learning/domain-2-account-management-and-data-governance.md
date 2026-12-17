@@ -1384,3 +1384,326 @@ D. A secure view automatically grants access to its base table
 | Hands-on lab | Learner reported complete | Complete |
 
 **Topic 5 completion gate:** Passed the topic quiz with 100%, exceeding the 90% target. Domain 2 remains in progress until the remaining topics and domain assessment are completed.
+
+
+---
+
+# Topic 6 — Data Protection and Recovery
+
+## Learning objectives
+
+By the end of this topic, the learner should be able to distinguish Time Travel from Fail-safe, use historical queries and recovery syntax, explain retention differences among permanent/transient/temporary tables, describe Snowflake's encryption hierarchy, and explain customer-managed keys and Tri-Secret Secure.
+
+## 1. Continuous Data Protection
+
+Continuous Data Protection (CDP) is Snowflake's collection of safeguards against accidental or malicious changes, operational mistakes, and infrastructure or software failures. It includes access controls, authentication, network controls, encryption, Time Travel, and Fail-safe.
+
+CDP is not a single SQL command or one feature. Think of it as layered protection:
+
+```mermaid
+flowchart TD
+  A[Identity and authentication] --> B[RBAC and least privilege]
+  B --> C[Network controls]
+  C --> D[Encryption]
+  D --> E[Time Travel]
+  E --> F[Fail-safe]
+```
+
+**Exam distinction:** RBAC and network policies reduce the chance of unauthorized access. Encryption protects confidentiality of stored data. Time Travel and Fail-safe address recovery. These controls solve different problems and complement one another.
+
+## 2. Time Travel
+
+Time Travel allows querying historical data and recovering eligible objects within their configured retention period. Common use cases include:
+- Inspecting data before an accidental UPDATE or DELETE.
+- Restoring a dropped table with UNDROP.
+- Creating a clone from a historical point.
+- Comparing current data with an earlier state.
+
+### Retention rules to remember
+
+| Table type | Time Travel retention | Fail-safe |
+|---|---|---|
+| Permanent | 1 day by default; up to 90 days where supported by edition/configuration | 7 days after Time Travel for eligible permanent tables |
+| Transient | 0 or 1 day; maximum 1 day | No |
+| Temporary | 0 or 1 day; maximum 1 day | No |
+
+Standard Edition supports up to 1 day of Time Travel. Enterprise Edition and higher can support extended retention up to 90 days for eligible permanent tables. The effective setting is object-specific and may be inherited/overridden through database, schema, and table settings.
+
+### Historical query syntax
+
+```sql
+-- Query a table as it existed at a timestamp
+SELECT *
+FROM DOMAIN2_DB.ADMIN_LAB.D2_RECOVERY_LAB
+AT (TIMESTAMP => '2026-12-17 10:00:00'::TIMESTAMP);
+
+-- Query relative to the current time (one hour ago)
+SELECT *
+FROM DOMAIN2_DB.ADMIN_LAB.D2_RECOVERY_LAB
+AT (OFFSET => -3600);
+
+-- Query the state immediately before a particular statement
+SELECT *
+FROM DOMAIN2_DB.ADMIN_LAB.D2_RECOVERY_LAB
+BEFORE (STATEMENT => 'YOUR_QUERY_ID');
+```
+
+Use AT to specify a point in history. BEFORE (STATEMENT => ...) is useful when a known statement caused the unwanted change. Replace the placeholder with the actual query ID.
+
+### Restore and clone
+
+```sql
+-- Restore a dropped table while it remains recoverable
+UNDROP TABLE DOMAIN2_DB.ADMIN_LAB.D2_RECOVERY_LAB;
+
+-- Create an independent table object based on historical data
+CREATE TABLE DOMAIN2_DB.ADMIN_LAB.D2_RECOVERY_COPY
+CLONE DOMAIN2_DB.ADMIN_LAB.D2_RECOVERY_LAB
+BEFORE (STATEMENT => 'YOUR_QUERY_ID');
+```
+
+A zero-copy clone initially shares underlying micro-partitions; subsequent changes are tracked separately. A historical clone is a useful recovery technique when you want to inspect or validate the recovered state before replacing a production object.
+
+## 3. Fail-safe
+
+Fail-safe is a separate, Snowflake-managed recovery mechanism that follows the Time Travel period for eligible permanent tables. It provides a 7-day period during which Snowflake may assist with recovery in qualifying circumstances.
+
+Important properties:
+- It is not a customer-operated historical query feature.
+- Customers do not use AT/BEFORE SQL to browse Fail-safe data.
+- It is not configurable as a customer retention setting.
+- Transient and temporary tables do not have Fail-safe.
+- It is not a substitute for customer-managed backup and disaster-recovery planning.
+
+### Time Travel versus Fail-safe
+
+```mermaid
+flowchart LR
+  A[Current table state] --> B[Time Travel retention]
+  B --> C[Fail-safe: 7 days for eligible permanent tables]
+  C --> D[No normal customer SQL recovery]
+```
+
+**Exam trap:** Time Travel is customer-accessible through supported SQL operations. Fail-safe is Snowflake-operated, assisted recovery. Do not reverse these descriptions.
+
+## 4. Encryption and key hierarchy
+
+Snowflake encrypts customer data by default. Encryption protects data at rest; it does not determine which user or role may query a column. Access control and masking are separate controls.
+
+The conceptual hierarchical key structure is:
+
+```mermaid
+flowchart TD
+  A[Root key / cloud-provider HSM protection] --> B[Account master key]
+  B --> C[Table master key]
+  C --> D[File encryption keys]
+  D --> E[Encrypted data files]
+```
+
+Snowflake manages key hierarchy and key rotation as part of its service. The hierarchy is a conceptual model for understanding layered key protection; implementation details can vary by cloud platform and service architecture.
+
+**Encryption versus masking**
+- Encryption protects stored data and controls cryptographic access to ciphertext.
+- Dynamic data masking changes the value returned to a querying role.
+- RBAC determines whether the role can access the object in the first place.
+
+## 5. Customer-managed keys and Tri-Secret Secure
+
+Snowflake supports customer-managed key options on supported cloud platforms, using the cloud provider's key-management service, such as Azure Key Vault, AWS KMS, or Google Cloud KMS.
+
+Tri-Secret Secure (TSS) combines a Snowflake-managed key with a customer-managed key to form a composite master key. The customer's key-management control is an additional element in the protection model; it does not replace Snowflake's own key management or normal authentication and authorization.
+
+Key points:
+- TSS is available on Business Critical Edition or higher, subject to supported cloud/region and configuration.
+- The customer-managed key remains in the customer's cloud key-management service.
+- Revoking, disabling, or losing access to the customer-managed key can affect Snowflake's ability to decrypt protected data and can interrupt data access.
+- Key lifecycle and version-retention procedures must be managed carefully. Do not delete key versions without confirming the documented impact and recovery requirements.
+
+## 6. Internal stage encryption
+
+Files stored in Snowflake stages are protected using Snowflake's encryption mechanisms. Internal stages use server-side encryption; client-side encryption options are also available for supported loading/unloading workflows. Distinguish stage-file encryption from table-data encryption and from masking policies.
+
+## 7. Hands-on lab — Time Travel recovery
+
+### Purpose
+
+Simulate an accidental data change, inspect the pre-change version, create a historical clone, and practice dropped-table recovery. Run in a non-production lab schema.
+
+### Snowsight and SnowSQL setup
+
+The following SQL can be run in either Snowsight Worksheets or SnowSQL after connecting with a role that has the required database/schema/table privileges.
+
+```sql
+USE DATABASE DOMAIN2_DB;
+USE SCHEMA ADMIN_LAB;
+
+CREATE OR REPLACE TABLE D2_RECOVERY_LAB (
+    ORDER_ID NUMBER,
+    CUSTOMER_NAME VARCHAR(100),
+    ORDER_AMOUNT NUMBER(10,2)
+)
+DATA_RETENTION_TIME_IN_DAYS = 1;
+
+INSERT INTO D2_RECOVERY_LAB VALUES
+    (101, 'Asha', 125.50),
+    (102, 'Ravi', 250.00),
+    (103, 'Mina', 75.25);
+
+SELECT * FROM D2_RECOVERY_LAB ORDER BY ORDER_ID;
+
+-- Simulate an accidental update
+UPDATE D2_RECOVERY_LAB
+SET ORDER_AMOUNT = 0
+WHERE ORDER_ID = 102;
+
+SELECT * FROM D2_RECOVERY_LAB ORDER BY ORDER_ID;
+```
+
+### Find the UPDATE query ID
+
+In Snowsight, open Query History, locate the UPDATE statement, and copy its query ID. Alternatively, run:
+
+```sql
+SELECT QUERY_ID, QUERY_TEXT, START_TIME
+FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY())
+WHERE QUERY_TEXT ILIKE 'UPDATE D2_RECOVERY_LAB%'
+ORDER BY START_TIME DESC
+LIMIT 5;
+```
+
+### Inspect and clone the historical state
+
+```sql
+-- Replace the placeholder with the UPDATE query ID
+SELECT *
+FROM D2_RECOVERY_LAB
+BEFORE (STATEMENT => 'YOUR_QUERY_ID');
+
+CREATE OR REPLACE TABLE D2_RECOVERY_COPY
+CLONE D2_RECOVERY_LAB
+BEFORE (STATEMENT => 'YOUR_QUERY_ID');
+
+SELECT * FROM D2_RECOVERY_COPY ORDER BY ORDER_ID;
+```
+
+Verify that order 102 has its original amount in the historical clone. Keep the original lab table unchanged until you have validated the clone.
+
+### Practice UNDROP and inspect retention
+
+```sql
+DROP TABLE D2_RECOVERY_COPY;
+UNDROP TABLE D2_RECOVERY_COPY;
+
+SHOW TABLES LIKE 'D2_RECOVERY%';
+
+SHOW PARAMETERS LIKE 'DATA_RETENTION_TIME_IN_DAYS'
+IN TABLE D2_RECOVERY_LAB;
+```
+
+Optional storage metadata inspection (Account Usage views can have latency):
+
+```sql
+SELECT TABLE_NAME, RETENTION_TIME, FAILSAFE_BYTES, TIME_TRAVEL_BYTES
+FROM SNOWFLAKE.ACCOUNT_USAGE.TABLE_STORAGE_METRICS
+WHERE TABLE_NAME = 'D2_RECOVERY_LAB';
+```
+
+### Lab checklist
+
+- [ ] Created D2_RECOVERY_LAB and inserted three rows.
+- [ ] Captured the UPDATE query ID.
+- [ ] Queried the table BEFORE the UPDATE.
+- [ ] Created and validated D2_RECOVERY_COPY as a historical clone.
+- [ ] Dropped and successfully UNDROPped the clone.
+- [ ] Inspected the table retention setting.
+- [ ] Understood why Fail-safe is not queried using Time Travel SQL.
+
+### Snowsight versus SnowSQL
+
+| Task | Snowsight | SnowSQL |
+|---|---|---|
+| Execute SQL | Worksheet editor and Run | Enter SQL at the prompt or use a SQL file |
+| Find query ID | Query History UI | INFORMATION_SCHEMA.QUERY_HISTORY() |
+| Inspect results | Results grid | Text/table output |
+| Inspect object metadata | Object explorer or SQL | SHOW / DESCRIBE commands |
+
+## 8. Topic 6 key takeaways
+
+1. Time Travel is the customer-facing historical query and recovery feature.
+2. Fail-safe is a separate 7-day Snowflake-assisted recovery period for eligible permanent tables after Time Travel.
+3. Transient and temporary tables do not have Fail-safe.
+4. Standard Edition supports up to 1 day of Time Travel; extended retention up to 90 days requires Enterprise Edition or higher and an eligible permanent table.
+5. UNDROP restores eligible dropped objects within the applicable recovery window.
+6. Historical clones allow validation of an earlier state without immediately replacing the current table.
+7. Encryption is enabled by default; encryption is not the same as masking or RBAC.
+8. TSS combines Snowflake-managed and customer-managed key protection; carefully manage the customer key lifecycle.
+
+## 9. Exam traps
+
+- Do not claim Fail-safe is 7 days of customer-queryable history.
+- Do not say transient or temporary tables have Fail-safe.
+- Do not claim all editions support 90-day Time Travel.
+- Do not confuse AT (OFFSET => ...) with BEFORE (STATEMENT => ...).
+- Do not assume UNDROP can recover an object indefinitely; retention and recovery windows matter.
+- Do not confuse encryption at rest with dynamic masking.
+- Do not say the customer-managed key replaces Snowflake's key or that TSS removes the need for authentication.
+- Do not revoke or delete a customer-managed key without understanding the consequences for data availability.
+
+## 10. Topic 6 knowledge check — answers and explanations
+
+### Q1. Which Snowflake feature allows a user to query historical table data within its retention period?
+
+A. Fail-safe  
+B. Time Travel  
+C. Tri-Secret Secure  
+D. Network policy
+
+**Correct answer: B — Time Travel.** Time Travel supports historical queries and recovery operations within the configured retention period.
+
+### Q2. Which statement best describes Fail-safe?
+
+A. Customers query it using AT (OFFSET => ...).  
+B. It is configurable from 0 to 90 days on every table.  
+C. It provides a 7-day Snowflake-assisted recovery period for eligible permanent tables after Time Travel.  
+D. It applies to temporary tables.
+
+**Correct answer: C.** Fail-safe is Snowflake-managed assisted recovery, not normal customer SQL history. It does not apply to transient or temporary tables.
+
+### Q3. Which table types do not have Fail-safe? Select all that apply.
+
+A. Permanent  
+B. Transient  
+C. Temporary  
+D. All table types
+
+**Correct answers: B and C.** Transient and temporary tables do not have Fail-safe. Eligible permanent tables do.
+
+### Q4. Which statements about Tri-Secret Secure are correct? Select all that apply.
+
+A. It combines Snowflake-managed key protection with a customer-managed key.  
+B. It is available on every Snowflake edition.  
+C. The customer-managed key is held in a supported cloud key-management service.  
+D. It removes the need for Snowflake encryption.
+
+**Correct answers: A and C.** TSS adds customer-controlled key protection to Snowflake's key management. It is not an all-edition feature and does not remove Snowflake encryption.
+
+### Q5. Which sequence best represents the conceptual encryption key hierarchy?
+
+A. Root → File → Account → Table  
+B. Account → Root → File → Table  
+C. Root → Account master key → Table master key → File keys  
+D. File → Table → Account → Root
+
+**Correct answer: C.** The hierarchy provides layered key protection from the root through account and table keys to file encryption keys.
+
+## 11. Assessment and completion record
+
+| Item | Result | Status |
+|---|---:|---|
+| Topic 6 knowledge check | 5/5 (100%) | Passed |
+| Incorrect answers | 0 | No remediation required |
+| Topic quiz gate | 100% against a 90% target | Passed |
+| Hands-on lab | Learner reported “done”; execution details not independently verified | Reported complete |
+
+**Topic 6 completion gate:** Knowledge check passed at 100%. Domain 2 remains in progress until the remaining topics and the domain-end assessment are completed.
+
