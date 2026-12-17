@@ -811,3 +811,32 @@ Pending — administer an original exam-style assessment after the lesson; compl
 4. INGRESS is inbound; outbound integrations use the appropriate external access controls.
 5. Private connectivity supplements, rather than replaces, authentication and RBAC.
 6. Do not attach illustrative documentation IP ranges to a real account; verify approved source ranges first to avoid locking out legitimate access.
+
+
+## Topic 5 — Data Governance: Quiz and Lab Completion
+
+**Quiz score: 5/5 (100%) — PASSED.** The learner answered all five questions correctly. No incorrect answers and no remediation required.
+
+| Question | Correct answer | Explanation |
+|---|---|---|
+| 1 | B — Masking policy | Controls the value returned from a protected column. |
+| 2 | C — Row access policy | Determines whether each row is visible through a Boolean policy result. |
+| 3 | B — Row access policy first | Row access filtering is evaluated before masking policy evaluation. |
+| 4 | B — Classification identifies and categorizes sensitive data | Classification alone does not mask or restrict access. |
+| 5 | A and C | Tags support data classification; Access History helps audit data access. Masking does not grant SELECT, and a secure view does not automatically grant direct access to its base table. |
+
+### Lab completion
+
+- Learner confirmed **"done"** after the Topic 5 hands-on lab.
+- Lab status: **Reported complete by learner**.
+- Quiz status: **Passed — 5/5 (100%)**.
+- Topic 5 status: **Complete**, subject to the Domain 2 overall assessment gate.
+
+### Topic 5 key review
+
+- RBAC controls object access; masking controls visible column values; row access controls visible rows.
+- Row access policy evaluation precedes masking policy evaluation.
+- Tags classify objects and can be used with tag-based masking.
+- Classification identifies potentially sensitive data; it does not itself protect it.
+- Secure views protect view definitions and metadata exposure; they do not replace RBAC or other governance controls.
+- Access History supports auditing data access; Account Usage views can have latency.
