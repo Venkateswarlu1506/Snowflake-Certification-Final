@@ -776,3 +776,38 @@ Pending — administer an original exam-style assessment after the lesson; compl
 - Score: **3/3 (100%)**.
 - Responses: Q1 B (network rule stores/groups IP identifiers), Q2 A (network policy decides allow/block), Q3 A (create the network rule first).
 - Targeted distinction mastered. Readiness decision: ready for a fresh 10-question Topic 4 assessment. Topic remains incomplete until scoring at least 9/10 on that fresh assessment.
+
+
+## Topic 4 — Network Security: Fresh Assessment and Completion
+
+**Fresh assessment score: 10/10 (100%) — PASSED.** The learner selected the correct answer for every question. No incorrect answers; no remediation required.
+
+| Question | Correct answer | Concept verified |
+|---|---|---|
+| 1 | B — Network rule | A network rule groups network identifiers such as IP ranges or supported private endpoint identifiers. |
+| 2 | B — Network policy | A network policy determines which identified sources are allowed or blocked. |
+| 3 | C — Database schema | Network rules are schema-level objects. |
+| 4 | C — Security-integration-level policy | Where applicable, the more specific security-integration policy takes precedence over user- and account-level policies. |
+| 5 | B — Blocked wins | A matching blocked identifier takes precedence over an overlapping allowed identifier. |
+| 6 | B — INGRESS | INGRESS describes traffic entering Snowflake. |
+| 7 | B — Network rule and external access integration | Controlled outbound access uses network rules together with an external access integration. |
+| 8 | A — Attach the policy | A network policy must be assigned at a supported scope before it enforces the intended restrictions. |
+| 9 | A — Azure Private Link | Private connectivity options include Azure Private Link (alongside supported AWS and GCP options). |
+| 10 | B and C | Network policies control inbound access; network rules can identify supported private endpoint origins. |
+
+### Assessment review and remediation
+
+- Result: **10/10 (100%)**.
+- Incorrect answers: **None**.
+- Remediation: **Not required**.
+- Readiness gate: **Passed** (at least 90%).
+- Topic 4 status: **Complete**.
+
+### Topic 4 final takeaways
+
+1. Remember the distinction: **network rule = identifiers; network policy = allow/block decision**.
+2. Network rules are created in a database schema.
+3. Blocked identifiers take precedence when an identifier overlaps an allowed entry.
+4. INGRESS is inbound; outbound integrations use the appropriate external access controls.
+5. Private connectivity supplements, rather than replaces, authentication and RBAC.
+6. Do not attach illustrative documentation IP ranges to a real account; verify approved source ranges first to avoid locking out legitimate access.
