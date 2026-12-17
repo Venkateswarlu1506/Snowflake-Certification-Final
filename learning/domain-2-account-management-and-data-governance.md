@@ -770,3 +770,9 @@ Pending — administer an original exam-style assessment after the lesson; compl
 - Only missed Q1: the network rule stores/groups network identifiers (e.g. IP ranges); the network policy references rules and decides whether they are allowed or blocked.
 - Other concepts now answered correctly: policy allow/block function, schema-level network-rule scope, policy-rule relationship, and blocked-over-allowed precedence.
 - Readiness decision: **not yet ready for the fresh 10-question assessment** because the network-rule-versus-policy distinction remains inconsistent across attempts. Do one short targeted check on this distinction, then proceed to the fresh assessment if mastered.
+
+
+#### Topic 4 — Final targeted check
+- Score: **3/3 (100%)**.
+- Responses: Q1 B (network rule stores/groups IP identifiers), Q2 A (network policy decides allow/block), Q3 A (create the network rule first).
+- Targeted distinction mastered. Readiness decision: ready for a fresh 10-question Topic 4 assessment. Topic remains incomplete until scoring at least 9/10 on that fresh assessment.
