@@ -743,3 +743,13 @@ The same SQL runs in Snowsight and SnowSQL; SnowSQL connects with `snowsql -c my
 
 ### Topic 4 assessment
 Pending — administer an original exam-style assessment after the lesson; completion gate is at least 90%.
+
+
+#### Topic 4 — Network Security initial assessment
+- Score: **7/10 (70%)** — below the 90% completion gate; remediation required.
+- Submitted answers by question: 1B, 2A, 3C, 4C, 5A, 6B, 7B, 8A, 9A, 10B/C.
+- Correct answers: 1B, 2B, 3C, 4C, 5B, 6B, 7B, 8B, 9A, 10B/C.
+- Incorrect Q2: Network rule groups network identifiers; network policy determines whether they are allowed or blocked.
+- Incorrect Q5: Blocked identifiers take precedence over overlapping allowed identifiers.
+- Incorrect Q8: Network rules are schema-level objects, not account-level roles.
+- Status: Review these three distinctions, then complete a fresh assessment with at least 9/10.
