@@ -762,3 +762,11 @@ Pending — administer an original exam-style assessment after the lesson; compl
 - Q2 mastered: blocked identifiers take precedence over overlapping allowed identifiers.
 - Q3 reinforcement: a network rule is a schema-level object, created within a database schema; it is not an account-level role.
 - Next step: repeat focused concept review and take another short remediation check before issuing a fresh 10-question assessment.
+
+
+#### Topic 4 — Focused concept check attempt 2
+- Score: **4/5 (80%)**.
+- Responses: Q1 A (incorrect; correct B), Q2 B, Q3 C, Q4 B, Q5 B.
+- Only missed Q1: the network rule stores/groups network identifiers (e.g. IP ranges); the network policy references rules and decides whether they are allowed or blocked.
+- Other concepts now answered correctly: policy allow/block function, schema-level network-rule scope, policy-rule relationship, and blocked-over-allowed precedence.
+- Readiness decision: **not yet ready for the fresh 10-question assessment** because the network-rule-versus-policy distinction remains inconsistent across attempts. Do one short targeted check on this distinction, then proceed to the fresh assessment if mastered.
