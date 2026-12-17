@@ -2177,3 +2177,440 @@ Score: **9/10 (90%)**. Only Q3 was incorrect; learner selected B (OWNERSHIP), wh
 | Topic completion gate | Fresh assessment meets 90% threshold | Passed |
 
 **Topic 7 knowledge gate passed.** Domain 2 remains in progress until remaining topics and the domain-end assessment are completed.
+
+
+# Topic 8 — Governance Monitoring, Auditing and Access History
+
+## Learning objectives
+- Distinguish operational query/login history from data-access lineage.
+- Use QUERY_HISTORY, LOGIN_HISTORY, ACCESS_HISTORY, POLICY_REFERENCES and TAG_REFERENCES for different audit questions.
+- Understand direct objects versus base objects in access lineage.
+- Understand Account Usage latency and edition/privilege considerations.
+- Apply least-privilege monitoring access through Snowflake database roles.
+- Investigate a governance scenario by correlating query, access, policy, tag and login records.
+
+## 1. Monitoring layers
+
+Snowflake monitoring can be approached through:
+1. Snowsight operational surfaces such as Query History and Login History.
+2. Database-scoped INFORMATION_SCHEMA views and table functions for operational inspection.
+3. SNOWFLAKE.ACCOUNT_USAGE views for account-wide historical analysis.
+
+| Capability | INFORMATION_SCHEMA | ACCOUNT_USAGE |
+|---|---|---|
+| Scope | Database context | Account-wide |
+| Freshness | Often more current | View-specific ingestion latency |
+| Best use | Recent operational inspection | Historical reporting and audits |
+| Retention | Function/view dependent | Many history views retain up to one year |
+
+Do not assume every Account Usage view has the same latency. ACCESS_HISTORY, QUERY_HISTORY and metadata views have different documented refresh windows. If a just-run query is not yet in Account Usage, check Snowsight Query History or the relevant Information Schema function.
+
+## 2. QUERY_HISTORY — SQL execution
+
+QUERY_HISTORY answers: who ran which SQL, using which role and warehouse, and what was its execution status?
+
+Useful columns include QUERY_ID, QUERY_TEXT, USER_NAME, ROLE_NAME, WAREHOUSE_NAME, START_TIME, EXECUTION_STATUS, TOTAL_ELAPSED_TIME, BYTES_SCANNED and ROWS_PRODUCED.
+
+```sql
+SELECT
+    QUERY_ID, USER_NAME, ROLE_NAME, WAREHOUSE_NAME,
+    QUERY_TEXT, EXECUTION_STATUS, START_TIME
+FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+WHERE START_TIME >= DATEADD('DAY', -7, CURRENT_TIMESTAMP())
+ORDER BY START_TIME DESC
+LIMIT 100;
+```
+
+## 3. LOGIN_HISTORY — authentication events
+
+LOGIN_HISTORY answers: who attempted to log in, when, from which client IP, and whether authentication succeeded?
+
+Useful columns include EVENT_TIMESTAMP, USER_NAME, CLIENT_IP, IS_SUCCESS, ERROR_CODE, ERROR_MESSAGE, FIRST_AUTHENTICATION_FACTOR and SECOND_AUTHENTICATION_FACTOR.
+
+```sql
+SELECT
+    EVENT_TIMESTAMP, USER_NAME, CLIENT_IP, IS_SUCCESS,
+    ERROR_CODE, ERROR_MESSAGE
+FROM SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY
+WHERE EVENT_TIMESTAMP >= DATEADD('DAY', -7, CURRENT_TIMESTAMP())
+ORDER BY EVENT_TIMESTAMP DESC;
+```
+
+Remember: LOGIN_HISTORY is about authentication; QUERY_HISTORY is about SQL execution.
+
+## 4. ACCESS_HISTORY — recorded data access and lineage
+
+ACCESS_HISTORY helps audit recorded data access and modification. Important columns include QUERY_ID, QUERY_START_TIME, USER_NAME, DIRECT_OBJECTS_ACCESSED, BASE_OBJECTS_ACCESSED, OBJECTS_MODIFIED, POLICIES_REFERENCED and OBJECT_MODIFIED_BY_DDL.
+
+- Direct objects: objects explicitly referenced by the query, such as a view queried by the user.
+- Base objects: underlying objects involved in producing the result, such as tables behind a view.
+- POLICIES_REFERENCED: policy information associated with recorded access.
+- OBJECTS_MODIFIED: objects changed by recorded activity.
+
+```sql
+SELECT
+    QUERY_ID, QUERY_START_TIME, USER_NAME,
+    DIRECT_OBJECTS_ACCESSED, BASE_OBJECTS_ACCESSED,
+    POLICIES_REFERENCED, OBJECTS_MODIFIED
+FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY
+WHERE QUERY_START_TIME >= DATEADD('DAY', -7, CURRENT_TIMESTAMP())
+ORDER BY QUERY_START_TIME DESC;
+```
+
+Important limitations: ACCESS_HISTORY requires Enterprise Edition or higher; it does not record every possible activity and failed queries do not appear as Access History events. Use QUERY_HISTORY to investigate failed SQL execution. Access History can have ingestion latency.
+
+## 5. POLICY_REFERENCES — policy attachment inventory
+
+POLICY_REFERENCES helps identify where policies are attached to objects/columns. It answers: which object is protected by which policy?
+
+```sql
+SELECT
+    POLICY_NAME, POLICY_KIND,
+    REF_DATABASE_NAME, REF_SCHEMA_NAME, REF_ENTITY_NAME,
+    REF_COLUMN_NAME, REF_ENTITY_DOMAIN
+FROM SNOWFLAKE.ACCOUNT_USAGE.POLICY_REFERENCES
+WHERE REF_DATABASE_NAME = 'DOMAIN2_DB'
+ORDER BY REF_SCHEMA_NAME, REF_ENTITY_NAME;
+```
+
+Distinguish:
+- POLICY_REFERENCES: where a policy is attached.
+- ACCESS_HISTORY.POLICIES_REFERENCED: policy information associated with a particular recorded access event.
+
+## 6. TAG_REFERENCES — tag inventory
+
+Tags are metadata labels for classification, ownership, domain, sensitivity and governance workflows. A tag alone does not deny access or mask data.
+
+```sql
+CREATE OR REPLACE TAG
+    DOMAIN2_DB.ADMIN_LAB.DATA_CLASSIFICATION
+    COMMENT = 'Business data classification';
+
+ALTER TABLE DOMAIN2_DB.ADMIN_LAB.GOV_CUSTOMERS
+SET TAG DOMAIN2_DB.ADMIN_LAB.DATA_CLASSIFICATION = 'CONFIDENTIAL';
+
+SELECT
+    TAG_NAME, TAG_VALUE, OBJECT_DATABASE,
+    OBJECT_SCHEMA, OBJECT_NAME, COLUMN_NAME
+FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+WHERE OBJECT_DATABASE = 'DOMAIN2_DB'
+ORDER BY OBJECT_SCHEMA, OBJECT_NAME;
+```
+
+Tag-based masking is a separate policy mechanism; tagging by itself is not enforcement.
+
+## 7. Least-privilege monitoring roles
+
+Snowflake provides database roles in the shared SNOWFLAKE database for delegated monitoring access. Examples include GOVERNANCE_VIEWER, SECURITY_VIEWER, USAGE_VIEWER and OBJECT_VIEWER. Check current role grants and view documentation for the precise coverage needed.
+
+Example governance grant:
+
+```sql
+USE ROLE ACCOUNTADMIN;
+GRANT DATABASE ROLE SNOWFLAKE.GOVERNANCE_VIEWER
+TO ROLE DATA_AUDITOR;
+GRANT ROLE DATA_AUDITOR TO USER AUDITOR_USER;
+```
+
+This avoids granting ACCOUNTADMIN merely to let an auditor inspect governance metadata. The recipient still needs appropriate role assignment and access to the relevant view.
+
+## 8. Integrated investigation scenario
+
+When investigating a query against a confidential customer table:
+1. Use QUERY_HISTORY to identify the SQL, user, role, warehouse, status and query ID.
+2. Use ACCESS_HISTORY to inspect recorded direct/base objects and associated policy information.
+3. Use POLICY_REFERENCES to confirm where policies are attached.
+4. Use TAG_REFERENCES to inspect classification metadata.
+5. Use LOGIN_HISTORY if the authentication source or login event is also in question.
+
+Conceptual flow:
+
+```mermaid
+flowchart TD
+  A[Audit question] --> B[QUERY_HISTORY: who ran SQL?]
+  B --> C[ACCESS_HISTORY: what data was accessed?]
+  C --> D[POLICY_REFERENCES: where are policies attached?]
+  C --> E[TAG_REFERENCES: how is data classified?]
+  B --> F[LOGIN_HISTORY: how did the user authenticate?]
+```
+
+## 9. Hands-on lab — Domain 2 governance audit
+
+Run in Snowsight Worksheets or SnowSQL. Account Usage visibility depends on privileges, edition and view latency.
+
+### Step A — inspect query activity
+
+```sql
+SELECT QUERY_ID, USER_NAME, ROLE_NAME, QUERY_TEXT,
+       EXECUTION_STATUS, START_TIME
+FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+WHERE QUERY_TEXT ILIKE '%GOV_CUSTOMERS%'
+ORDER BY START_TIME DESC
+LIMIT 20;
+```
+
+### Step B — inspect login events
+
+```sql
+SELECT EVENT_TIMESTAMP, USER_NAME, CLIENT_IP,
+       IS_SUCCESS, ERROR_MESSAGE
+FROM SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY
+ORDER BY EVENT_TIMESTAMP DESC
+LIMIT 20;
+```
+
+### Step C — inspect recorded data access
+
+```sql
+SELECT QUERY_ID, USER_NAME, DIRECT_OBJECTS_ACCESSED,
+       BASE_OBJECTS_ACCESSED, POLICIES_REFERENCED
+FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY
+ORDER BY QUERY_START_TIME DESC
+LIMIT 20;
+```
+
+### Step D — inspect attached policies
+
+```sql
+SELECT *
+FROM SNOWFLAKE.ACCOUNT_USAGE.POLICY_REFERENCES
+WHERE REF_DATABASE_NAME = 'DOMAIN2_DB';
+```
+
+### Step E — inspect tags
+
+```sql
+SELECT *
+FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+WHERE OBJECT_DATABASE = 'DOMAIN2_DB';
+```
+
+### Step F — inspect monitoring grants
+
+```sql
+SHOW DATABASE ROLES IN DATABASE SNOWFLAKE;
+SHOW GRANTS TO ROLE DATA_AUDITOR;
+```
+
+If DATA_AUDITOR does not exist, create it using a role with CREATE ROLE privilege, then grant the appropriate Snowflake database role using a sufficiently privileged grantor.
+
+### Snowsight workflow
+- Open Query History and filter by user, time range or query text.
+- Open Login History to inspect authentication events.
+- Use a Worksheet to query ACCOUNT_USAGE views.
+- Inspect Governance & Security areas for available policy and tag monitoring surfaces.
+- Compare the audit query's object and policy metadata with the policy/tag inventory.
+
+### SnowSQL workflow
+- Connect using an appropriately privileged role.
+- Execute the same SELECT statements from a .sql script or prompt.
+- Use SHOW DATABASE ROLES and SHOW GRANTS to inspect monitoring permissions.
+- If Account Usage data is not yet visible, wait for view ingestion or use a more immediate Information Schema query where available.
+
+### Lab completion record
+Lab SQL and Snowsight/SnowSQL instructions were provided. Learner did not separately confirm execution of this Topic 8 lab; status remains **provided — execution not confirmed**.
+
+## 10. Topic 8 key takeaways
+- QUERY_HISTORY = SQL execution.
+- LOGIN_HISTORY = authentication events.
+- ACCESS_HISTORY = recorded data-access lineage and modification details.
+- POLICY_REFERENCES = policy attachment inventory.
+- TAG_REFERENCES = tag attachment inventory.
+- Tags classify; tags alone do not enforce access.
+- Account Usage views have view-specific latency.
+- ACCESS_HISTORY requires Enterprise Edition or higher and does not record every failed query.
+- Prefer least-privilege monitoring database roles over broad ACCOUNTADMIN grants.
+
+## 11. Topic 8 exam traps
+1. Do not confuse LOGIN_HISTORY with QUERY_HISTORY.
+2. Do not confuse policy attachment inventory with policy references in a particular access record.
+3. Direct objects are not necessarily the same as underlying base objects.
+4. A tag is not a masking policy or access-denial mechanism.
+5. Account Usage is not guaranteed real-time.
+6. ACCESS_HISTORY is not a universal log of every failed query.
+7. Do not assume every auditor needs ACCOUNTADMIN.
+
+## 12. Topic 8 initial quiz — questions, answers and explanations
+
+### Q1. Which view helps identify SQL statements executed by users?
+A. LOGIN_HISTORY  
+B. QUERY_HISTORY  
+C. TAG_REFERENCES  
+D. POLICY_REFERENCES  
+**Correct: B.** QUERY_HISTORY records SQL execution metadata.
+
+### Q2. Which view helps investigate underlying data objects accessed?
+A. ACCESS_HISTORY  
+B. LOGIN_HISTORY  
+C. WAREHOUSE_METERING_HISTORY  
+D. USERS  
+**Correct: A.** ACCESS_HISTORY can include direct and base objects accessed.
+
+### Q3. Which view identifies where a masking or row access policy is attached?
+A. QUERY_HISTORY  
+B. POLICY_REFERENCES  
+C. LOGIN_HISTORY  
+D. TAG_REFERENCES  
+**Correct: B.** POLICY_REFERENCES reports policy-to-object references.
+
+### Q4. Which statements are correct? Select all that apply.
+A. Tags automatically block unauthorized access.  
+B. LOGIN_HISTORY records authentication events.  
+C. ACCOUNT_USAGE views can have latency.  
+D. Tags can help classify data.  
+**Correct: B, C and D.** Tags do not independently block access; login history records authentication, and Account Usage can be delayed.
+
+### Q5. Which ACCESS_HISTORY statements are correct? Select all that apply.
+A. It can include policies referenced by recorded queries.  
+B. It is available in every Snowflake edition.  
+C. It can include direct and base objects accessed.  
+D. It records every failed query.  
+**Correct: A and C.** Access History requires Enterprise Edition or higher and does not record every failed query.
+
+**Initial quiz result: 3/5 (60%).** Q4 and Q5 required remediation.
+
+## 13. Topic 8 focused remediation
+
+### R1. Which statements about tags are correct?
+A. Tags automatically deny access to confidential data.  
+B. Tags can classify objects and columns.  
+C. Tags can support governance and policy automation.  
+D. A tag alone is equivalent to a masking policy.  
+**Correct: B and C.** Tags provide metadata classification and can support governance workflows, but do not protect data by themselves.
+
+### R2. Which ACCESS_HISTORY statements are correct?
+A. It can include direct and base objects accessed.  
+B. It records every failed query.  
+C. It can include policies referenced by recorded queries.  
+D. It replaces QUERY_HISTORY.  
+**Correct: A and C.** Access History records data-access lineage and policy information, but does not capture every failed query and does not replace Query History.
+
+### R3. Why might a new query not immediately appear in ACCOUNT_USAGE?
+A. Account Usage views can have ingestion latency.  
+B. Only ACCOUNTADMIN queries are recorded.  
+C. Account Usage updates only once a year.  
+D. Queries must be manually inserted.  
+**Correct: A.** Account Usage views have view-specific latency.
+
+**Remediation result: 3/3 (100%).**
+
+## 14. Topic 8 fresh 10-question assessment
+
+### Q1. Which view records SQL execution details such as query text and status?
+A. LOGIN_HISTORY  
+B. QUERY_HISTORY  
+C. ACCESS_HISTORY  
+D. TAG_REFERENCES  
+**Correct: B.** QUERY_HISTORY records SQL execution details.
+
+### Q2. Which view investigates login attempts and client IP addresses?
+A. ACCESS_HISTORY  
+B. QUERY_HISTORY  
+C. LOGIN_HISTORY  
+D. POLICY_REFERENCES  
+**Correct: C.** LOGIN_HISTORY records authentication events and client details.
+
+### Q3. Which view identifies direct and underlying objects involved in recorded data access?
+A. ACCESS_HISTORY  
+B. TAG_REFERENCES  
+C. LOGIN_HISTORY  
+D. WAREHOUSE_EVENTS  
+**Correct: A.** ACCESS_HISTORY can include direct and base objects accessed.
+
+### Q4. Which view identifies where a masking policy is attached?
+A. QUERY_HISTORY  
+B. POLICY_REFERENCES  
+C. LOGIN_HISTORY  
+D. TAG_REFERENCES  
+**Correct: B.** POLICY_REFERENCES reports policy-to-object references.
+
+### Q5. Which tag statements are correct? Select all that apply.
+A. Tags can classify data.  
+B. Tags automatically deny SELECT privileges.  
+C. Tags can be applied to objects and columns.  
+D. Tags alone are equivalent to masking policies.  
+**Correct: A and C.** Tags classify and label data; they do not independently enforce access restrictions.
+
+### Q6. Which ACCOUNT_USAGE statements are correct? Select all that apply.
+A. Views can have ingestion latency.  
+B. All views update instantly.  
+C. It supports account-wide historical analysis.  
+D. It replaces all Information Schema functions.  
+**Correct: A and C.** Account Usage provides account-wide historical views, but latency varies and it does not replace Information Schema.
+
+### Q7. Which database role is intended for governance monitoring access?
+A. SNOWFLAKE.GOVERNANCE_VIEWER  
+B. SNOWFLAKE.PUBLIC  
+C. SNOWFLAKE.USERADMIN  
+D. SNOWFLAKE.SYSADMIN  
+**Correct: A.** GOVERNANCE_VIEWER provides access to governance-related monitoring views.
+
+### Q8. Which ACCESS_HISTORY statements are correct? Select all that apply.
+A. It can include policies referenced by recorded queries.  
+B. It records every failed query.  
+C. It can include objects modified by queries.  
+D. It is available in every Snowflake edition.  
+**Correct: A and C.** It includes access and modification details for recorded activity, but does not capture every failed query and requires Enterprise Edition or higher.
+
+### Q9. An auditor wants to know which user ran a query and which warehouse executed it. Which view?
+A. QUERY_HISTORY  
+B. TAG_REFERENCES  
+C. POLICY_REFERENCES  
+D. LOGIN_HISTORY  
+**Correct: A.** QUERY_HISTORY includes user and warehouse information.
+
+### Q10. A newly executed query is missing from an ACCOUNT_USAGE view. What is the best explanation?
+A. The query was automatically deleted.  
+B. Account Usage ingestion latency may delay its appearance.  
+C. Only ACCOUNTADMIN queries are recorded.  
+D. The database must be recreated.  
+**Correct: B.** Account Usage views are not necessarily real-time.
+
+**Learner responses:** 1B, 2C, 3A, 4B, 5AC, 6AC, 7A, 8AC, 9A, 10B.  
+**Fresh assessment result: 10/10 (100%).** All ten answers were correct; Topic 8 passed the 90% gate.
+
+## 15. Topic 8 completion record
+
+| Component | Result | Status |
+|---|---:|---|
+| Initial quiz | 3/5 (60%) | Remediated |
+| Focused remediation | 3/3 (100%) | Passed |
+| Fresh assessment | 10/10 (100%) | Passed |
+| Lab instructions | Snowsight and SnowSQL | Provided; execution unconfirmed |
+| Topic completion gate | Fresh assessment ≥90% | Passed |
+
+**Topic 8 passed.**
+
+## 16. Domain 2 coverage review — learning-track inventory
+
+This learning track has covered the following account-management, governance, protection and collaboration themes:
+
+| Topic | Coverage | Learning record |
+|---|---|---|
+| 1. Account structure | Organization/account/object hierarchy, context and object naming | Quiz 5/5 |
+| 2. RBAC | System roles, role hierarchy, privileges, future grants | Quiz 5/5 |
+| 3. Users and authentication | User administration, MFA, SSO, key-pair authentication, authentication policies | Initial 4/5; remediation and fresh 10/10 |
+| 4. Network security | Network rules/policies, ingress/egress, private connectivity | Initial 7/10; remediation and fresh 10/10 |
+| 5. Data governance | Masking, row access, tags, classification, secure views and governance metadata | Quiz 5/5 |
+| 6. Data protection and recovery | Time Travel, Fail-safe, encryption and customer-managed keys | Quiz 5/5 |
+| 7. Data sharing and collaboration | Secure shares, listings, reader accounts, clean rooms | Initial 2/5; remediation 5/5; fresh 9/10 |
+| 8. Governance monitoring and auditing | Query/login/access history, policy/tag references, monitoring roles | Initial 3/5; remediation 3/3; fresh 10/10 |
+
+### Coverage strengths
+- Account hierarchy, RBAC and least privilege.
+- User authentication methods and network restrictions.
+- Dynamic masking, row-level security, tags and classification.
+- Recovery, retention, encryption and customer-managed key concepts.
+- Secure sharing, listings, reader accounts and clean-room concepts.
+- Audit views and the distinction between execution, authentication, access lineage and policy inventory.
+
+### Final validation still required
+This is a curriculum coverage review of the lessons delivered in this project, not a claim that these eight topics exactly reproduce the official exam's numbered domains or every detailed objective. The official COF-C03 overview describes broad skills: AI Data Cloud architecture, account and warehouse management, loading/unloading/transformation, structured/semi-structured/unstructured data, performance monitoring/optimization, data collaboration/protection and connectivity. We must cross-check the downloadable current study guide objective list before claiming exact objective-by-objective completion.
+
+Potential cross-domain topics to verify against the current study guide and the rest of the course include:
+- Replication, failover/failback and account/database availability concepts.
+- Resource monitors, usage monitoring and account-level cost controls.
+- Object dependencies and DDL auditing.
+- Any additional governance or security objective explicitly listed in the current COF-C03 guide.
+
+**Domain 2 learning-track status:** all eight planned topics have passed their topic-level knowledge gates. The Domain 2 end assessment has not yet been taken. Do not mark the domain fully passed until the official objective cross-check, any identified gap lessons, and the domain assessment are complete.
