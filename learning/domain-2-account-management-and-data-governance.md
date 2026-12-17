@@ -639,3 +639,10 @@ Keep the private key on the client and out of GitHub and shared documents.
   2. Public-key rotation uses `RSA_PUBLIC_KEY` and `RSA_PUBLIC_KEY_2`.
   3. Snowflake verifies the authentication token using the registered public key.
 - Status: Focused remediation passed. The original topic quiz remains 4/5 (80%); Topic 3 completion is pending a fresh assessment with at least 90% (9/10 or better).
+
+
+#### Topic 3 — Fresh completion assessment
+- Result: **10/10 (100%) — PASSED**.
+- Answers: 1B, 2B, 3B, 4B, 5B, 6A/B/C/D, 7B, 8B, 9A, 10A/B/C.
+- All answers correct. This fresh assessment satisfies the ≥90% topic completion gate.
+- Combined record: initial quiz 4/5 (80%); focused key-pair remediation 3/3 (100%); fresh assessment 10/10 (100%). Topic 3 status: **PASSED**.
