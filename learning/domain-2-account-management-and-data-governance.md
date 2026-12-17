@@ -388,3 +388,245 @@ TO ROLE DATA_ANALYST;
 
 **Assessment record:** All five questions correct, including all four selections on the multi-select question. Score 100%; topic completion gate met.
 
+
+
+## Topic 3 — Users and Authentication
+
+**Status:** Lesson taught; hands-on lab reported complete by user. Initial topic quiz: 4/5 (80%). One remediation item remains before the 90% completion gate is met.
+
+### 1. User fundamentals
+
+A Snowflake user represents an identity that can authenticate to an account. User properties can include login name, display name, email, user type, default role, default warehouse, and default namespace.
+
+Creating a user does not automatically grant access to data objects. Authorization depends on roles and privileges.
+
+### 2. User administration SQL
+
+Create a user (illustrative; use a secure unique credential strategy and do not put secrets in source control):
+
+```sql
+USE ROLE USERADMIN;
+
+CREATE USER ASHA
+  PASSWORD = 'Use_A_Strong_Unique_Password'
+  LOGIN_NAME = 'asha'
+  DISPLAY_NAME = 'Asha Rao'
+  EMAIL = 'asha@example.com'
+  DEFAULT_ROLE = 'DATA_ANALYST'
+  DEFAULT_WAREHOUSE = 'CERTIFICATION_WH'
+  MUST_CHANGE_PASSWORD = TRUE;
+```
+
+Grant a role:
+
+```sql
+GRANT ROLE DATA_ANALYST TO USER ASHA;
+```
+
+Inspect users:
+
+```sql
+SHOW USERS;
+DESCRIBE USER ASHA;
+```
+
+Alter user settings:
+
+```sql
+ALTER USER ASHA SET DEFAULT_ROLE = DATA_ANALYST;
+ALTER USER ASHA SET DISABLED = TRUE;
+ALTER USER ASHA SET DISABLED = FALSE;
+```
+
+Drop a practice user only when it is safe to do so:
+
+```sql
+DROP USER ASHA;
+```
+
+### 3. Authentication versus authorization
+
+- Authentication answers: who are you? Examples include password, MFA, SSO, and key-pair authentication.
+- Authorization answers: what can you do? It is controlled by active roles, privileges, and ownership.
+
+A user may authenticate successfully but still be unable to query a table because the active role lacks the necessary privileges.
+
+### 4. Authentication methods
+
+**Password authentication:** Uses a username and password. Follow account password policy and protect credentials.
+
+**MFA:** Requires an additional authentication factor beyond the primary credential. MFA is not synonymous with SSO. Current MFA requirements and supported methods depend on Snowflake's current behavior and authentication policy configuration.
+
+**SSO:** Delegates authentication to an identity provider. SAML 2.0 is commonly used for browser-based SSO; Snowflake also supports OIDC-based federation. The identity provider authenticates the user and returns a trusted assertion/token to Snowflake.
+
+**Key-pair authentication:** Common for programmatic connections. The client holds the private key and uses it to sign an authentication token. The corresponding public key is registered on the Snowflake user. Never register or disclose the private key.
+
+### 5. Key-pair SQL and rotation
+
+Register a public key:
+
+```sql
+ALTER USER SERVICE_USER
+SET RSA_PUBLIC_KEY = '<public_key_content>';
+```
+
+Register a second public key for rotation:
+
+```sql
+ALTER USER SERVICE_USER
+SET RSA_PUBLIC_KEY_2 = '<new_public_key_content>';
+```
+
+The second public-key property supports key rotation. The private key remains securely with the client. Registering a public key does not mean registering the private key.
+
+### 6. User types
+
+Common user types include:
+
+| Type | Typical use |
+|---|---|
+| PERSON | Human users |
+| SERVICE | Application and automated workload identities |
+| SERVICE_AGENT | Agent-based service workloads |
+| LEGACY_SERVICE | Compatibility with older service-user configurations |
+
+Example:
+
+```sql
+CREATE USER ANALYST_USER
+  TYPE = PERSON
+  DEFAULT_ROLE = DATA_ANALYST;
+
+CREATE USER ETL_SERVICE_USER
+  TYPE = SERVICE
+  DEFAULT_ROLE = DATA_ENGINEER;
+```
+
+Choose an appropriate programmatic authentication method for non-interactive service identities.
+
+### 7. Authentication policies
+
+Authentication policies can restrict permitted authentication methods and related authentication behavior. They can be applied to users or at account scope. Account-wide policy changes should be carefully tested to avoid unintended login disruption.
+
+Illustrative policy:
+
+```sql
+CREATE AUTHENTICATION POLICY HUMAN_USER_POLICY
+  AUTHENTICATION_METHODS = ('PASSWORD', 'SAML', 'OIDC')
+  MFA_ENROLLMENT = 'REQUIRED';
+```
+
+Apply to a user:
+
+```sql
+ALTER USER ANALYST_USER
+  SET AUTHENTICATION POLICY HUMAN_USER_POLICY;
+```
+
+Account-level application (administrative change; do not run casually in a practice account):
+
+```sql
+ALTER ACCOUNT
+  SET AUTHENTICATION POLICY HUMAN_USER_POLICY;
+```
+
+Inspect policies:
+
+```sql
+SHOW AUTHENTICATION POLICIES IN ACCOUNT;
+DESCRIBE AUTHENTICATION POLICY HUMAN_USER_POLICY;
+```
+
+MFA defaults and enforcement behavior have evolved; use current Snowflake documentation rather than older blanket claims about whether MFA is optional or automatically enforced for every authentication method.
+
+### 8. Hands-on lab — user administration
+
+User reported completing the lab.
+
+Create practice roles:
+
+```sql
+USE ROLE USERADMIN;
+
+CREATE ROLE IF NOT EXISTS D2_ANALYST_ROLE;
+CREATE ROLE IF NOT EXISTS D2_SERVICE_ROLE;
+```
+
+Create a human user (use an appropriate secure authentication setup for the account):
+
+```sql
+CREATE USER D2_ANALYST_USER
+  TYPE = PERSON
+  LOGIN_NAME = 'D2_ANALYST_USER'
+  DISPLAY_NAME = 'Domain 2 Analyst'
+  EMAIL = 'your-email@example.com'
+  DEFAULT_ROLE = D2_ANALYST_ROLE
+  MUST_CHANGE_PASSWORD = TRUE;
+```
+
+Create a service user:
+
+```sql
+CREATE USER D2_ETL_SERVICE
+  TYPE = SERVICE
+  DEFAULT_ROLE = D2_SERVICE_ROLE;
+```
+
+Grant roles:
+
+```sql
+GRANT ROLE D2_ANALYST_ROLE TO USER D2_ANALYST_USER;
+GRANT ROLE D2_SERVICE_ROLE TO USER D2_ETL_SERVICE;
+```
+
+Inspect:
+
+```sql
+SHOW USERS LIKE 'D2_%';
+DESCRIBE USER D2_ANALYST_USER;
+DESCRIBE USER D2_ETL_SERVICE;
+SHOW AUTHENTICATION POLICIES IN ACCOUNT;
+```
+
+SnowSQL key-pair connection example:
+
+```ini
+[connections.keypair]
+accountname = YOUR_ACCOUNT_IDENTIFIER
+username = D2_ETL_SERVICE
+authenticator = SNOWFLAKE_JWT
+private_key_file = /secure/path/rsa_key.p8
+```
+
+Connect with:
+
+```bash
+snowsql -c keypair
+```
+
+Keep the private key on the client and out of GitHub and shared documents.
+
+### 9. Exam traps and key takeaways
+
+- Authentication verifies identity; authorization determines permitted actions.
+- A user does not automatically receive table privileges when created.
+- Register the public key with Snowflake; keep the private key on the client.
+- RSA_PUBLIC_KEY_2 supports key rotation.
+- SSO delegates authentication to an identity provider; MFA is an additional factor, not another name for SSO.
+- Authentication policies control allowed authentication behavior.
+- Service identities are intended for application and automated workloads.
+- Do not casually apply restrictive account-wide authentication policies.
+
+### 10. Topic 3 quiz — initial results and remediation
+
+**Initial score: 4/5 (80%). Not yet passed the 90% completion gate.**
+
+| Question concept | User answer | Correct answer | Explanation |
+|---|---|---|---|
+| Authentication versus authorization | Correct | Authentication verifies identity; authorization determines permitted actions | Successful login does not guarantee object privileges. |
+| Key registered for key-pair authentication | Both private and public keys | Public key only | The private key is retained securely by the client and signs the token. |
+| Unattended application authentication | Service user with programmatic authentication | Same | Dedicated service identities are appropriate for automated workloads. |
+| Correct authentication statements | SAML SSO; authentication policies; RSA_PUBLIC_KEY_2 | Same | MFA is not identical to SSO; creating a user does not grant SELECT on all tables. |
+| Successful login but insufficient privileges | Missing role privileges | Same | Check the active role and object privileges. |
+
+**Remediation focus:** Public/private key handling. Re-test this distinction before marking Topic 3 passed.
