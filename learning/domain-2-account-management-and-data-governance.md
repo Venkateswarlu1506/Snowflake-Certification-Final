@@ -630,3 +630,12 @@ Keep the private key on the client and out of GitHub and shared documents.
 | Successful login but insufficient privileges | Missing role privileges | Same | Check the active role and object privileges. |
 
 **Remediation focus:** Public/private key handling. Re-test this distinction before marking Topic 3 passed.
+
+
+#### Topic 3 remediation retest — focused key-pair authentication
+- Result: **3/3 (100%)**.
+- All remediation answers correct:
+  1. Private key remains securely on the client/application side.
+  2. Public-key rotation uses `RSA_PUBLIC_KEY` and `RSA_PUBLIC_KEY_2`.
+  3. Snowflake verifies the authentication token using the registered public key.
+- Status: Focused remediation passed. The original topic quiz remains 4/5 (80%); Topic 3 completion is pending a fresh assessment with at least 90% (9/10 or better).
