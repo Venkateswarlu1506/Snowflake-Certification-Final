@@ -840,3 +840,547 @@ Pending — administer an original exam-style assessment after the lesson; compl
 - Classification identifies potentially sensitive data; it does not itself protect it.
 - Secure views protect view definitions and metadata exposure; they do not replace RBAC or other governance controls.
 - Access History supports auditing data access; Account Usage views can have latency.
+
+
+# Topic 5 — Data Governance (Complete Lesson)
+
+**Status:** Complete  
+**Quiz:** 5/5 (100%)  
+**Lab:** Learner reported completion  
+**Remediation:** Not required
+
+## Learning objectives
+
+By the end of this topic, understand:
+- How RBAC, masking, and row filtering work together.
+- How to create, attach, and test masking and row access policies.
+- How tags and sensitive-data classification support governance.
+- What secure views protect and what they do not replace.
+- How to inspect governance metadata and audit access.
+
+## 1. Data governance foundations
+
+Data governance is the set of controls and processes used to manage data access, protection, classification, and accountability.
+
+| Control | Purpose |
+|---|---|
+| RBAC | Controls whether a role can access a securable object |
+| Masking policy | Controls the value returned for a protected column |
+| Row access policy | Controls which rows are visible |
+| Tags | Labels and classifies objects or columns |
+| Classification | Helps identify potentially sensitive data |
+| Secure view | Protects view definition and metadata exposure |
+| Access History | Helps audit data access |
+
+Example employee table:
+
+| EMPLOYEE_ID | NAME | SALARY | DEPARTMENT |
+|---:|---|---:|---|
+| 101 | Ravi | 90000 | IT |
+| 102 | Priya | 75000 | HR |
+| 103 | Kiran | 85000 | IT |
+
+- A masking policy may return `*****` instead of a salary.
+- A row access policy may filter the result to IT rows only.
+- RBAC still determines whether the role has SELECT and other required privileges.
+
+**Core distinction:** RBAC = object access; masking = visible column value; row access = visible records.
+
+## 2. Dynamic data masking
+
+A masking policy is a schema-level policy object that defines the value returned when a protected column is queried. It does not need to overwrite the stored table value.
+
+### Example: mask email except for a privileged role
+
+```sql
+CREATE OR REPLACE MASKING POLICY EMAIL_MASK
+AS (EMAIL_VALUE VARCHAR)
+RETURNS VARCHAR ->
+  CASE
+    WHEN IS_ROLE_IN_SESSION('DATA_PRIVILEGED')
+      THEN EMAIL_VALUE
+    ELSE '********'
+  END;
+```
+
+Attach the policy:
+
+```sql
+ALTER TABLE CUSTOMERS
+  MODIFY COLUMN EMAIL
+  SET MASKING POLICY EMAIL_MASK;
+```
+
+Test:
+
+```sql
+SELECT CUSTOMER_ID, EMAIL
+FROM CUSTOMERS;
+```
+
+Snowflake evaluates the policy in the query session context. A role satisfying the policy condition sees the original value; other roles receive the masked value.
+
+### Masking policy concepts
+
+- Dynamic masking changes the returned value based on policy logic and query context.
+- The policy return type must be compatible with the protected column.
+- `IS_ROLE_IN_SESSION()` considers whether the specified role is active in the current session role hierarchy; it can account for inherited roles.
+- A policy can be reused on compatible columns.
+- Creating, owning, and applying policies require appropriate privileges.
+- A masking policy does **not** grant SELECT on the protected table.
+
+### Conceptual flow
+
+```mermaid
+flowchart TD
+  A[Query selects protected column] --> B[Snowflake evaluates masking policy]
+  B --> C{Privileged role active?}
+  C -->|Yes| D[Return original value]
+  C -->|No| E[Return masked value]
+```
+
+## 3. Row-level security with row access policies
+
+A row access policy determines whether each row is visible. It returns a BOOLEAN result for the row being evaluated.
+
+### Example: region-based visibility
+
+```sql
+CREATE OR REPLACE ROW ACCESS POLICY REGION_POLICY
+AS (REGION_NAME VARCHAR)
+RETURNS BOOLEAN ->
+  CASE
+    WHEN IS_ROLE_IN_SESSION('SALES_ADMIN')
+      THEN TRUE
+    WHEN IS_ROLE_IN_SESSION('EAST_ANALYST')
+      THEN REGION_NAME = 'EAST'
+    WHEN IS_ROLE_IN_SESSION('WEST_ANALYST')
+      THEN REGION_NAME = 'WEST'
+    ELSE FALSE
+  END;
+```
+
+Attach the policy:
+
+```sql
+ALTER TABLE SALES
+  ADD ROW ACCESS POLICY REGION_POLICY ON (REGION);
+```
+
+Rows for which the policy returns TRUE are visible; rows returning FALSE are filtered out.
+
+### Mapping-table pattern
+
+For maintainability, production policies can use an entitlement mapping table rather than hardcoding every role and region in the policy.
+
+| ROLE_NAME | REGION |
+|---|---|
+| EAST_ANALYST | EAST |
+| WEST_ANALYST | WEST |
+| NORTH_ANALYST | NORTH |
+
+The policy checks the mapping table to determine which regions the current role is entitled to see. Updating the mapping can change entitlements without rewriting policy logic.
+
+**Important:** Row visibility is not the same as write authorization. A row access policy is not a general-purpose control that prevents unauthorized inserts. Use appropriate privileges and write controls for DML.
+
+## 4. Interaction between row access and masking policies
+
+When both policy types protect a query, Snowflake evaluates the row access policy before masking policies.
+
+```mermaid
+flowchart TD
+  A[Query against protected table] --> B[Evaluate row access policy]
+  B --> C[Filter rows not permitted]
+  C --> D[Evaluate masking policy on protected columns]
+  D --> E[Return filtered and masked result]
+```
+
+For example, an East-region analyst may see only East-region sales rows, with customer email addresses masked.
+
+A column cannot be included in both the row access policy signature and a masking policy signature on the same protected object. Design policy signatures to avoid this conflict.
+
+## 5. Tags and tag-based governance
+
+A tag is a schema-level object with a name and a value. Tags help classify and track data objects and columns.
+
+Examples:
+
+| Tag | Example value |
+|---|---|
+| DATA_CLASSIFICATION | CONFIDENTIAL |
+| PII | SENSITIVE |
+| DATA_OWNER | FINANCE_TEAM |
+| RETENTION_CATEGORY | 7_YEARS |
+
+Create and apply a tag:
+
+```sql
+CREATE OR REPLACE TAG DATA_CLASSIFICATION
+  COMMENT = 'Classification of business data';
+
+ALTER TABLE CUSTOMERS
+  SET TAG DATA_CLASSIFICATION = 'CONFIDENTIAL';
+
+ALTER TABLE CUSTOMERS
+  MODIFY COLUMN EMAIL
+  SET TAG DATA_CLASSIFICATION = 'PII';
+```
+
+Inspect tags:
+
+```sql
+SHOW TAGS;
+
+SELECT *
+FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES;
+```
+
+### Tag-based masking
+
+Snowflake supports associating a masking policy with a tag:
+
+```sql
+ALTER TAG DATA_CLASSIFICATION
+  SET MASKING POLICY EMAIL_MASK;
+```
+
+This illustrates attribute-based access control (ABAC): protection can be associated with a data attribute rather than requiring administrators to attach a policy individually to each column.
+
+Tag-based policy behavior depends on policy signature compatibility, supported data types, tag propagation, and feature availability. Do not assume every policy type or tag-based policy feature has identical availability.
+
+## 6. Sensitive-data classification
+
+Classification helps identify potentially sensitive data, such as names, email addresses, phone numbers, physical addresses, government identifiers, and financial information.
+
+Typical workflow:
+
+```mermaid
+flowchart TD
+  A[Customer data tables] --> B[Run supported classification]
+  B --> C[Review suggested semantic and privacy categories]
+  C --> D[Apply governance tags]
+  D --> E[Attach appropriate protection policies]
+  E --> F[Audit and periodically review]
+```
+
+Classification helps identify and categorize sensitive data. It does **not**, by itself, mask data, encrypt columns, or restrict access. Apply the appropriate governance controls after reviewing classification results.
+
+## 7. Secure views
+
+A secure view is designed to protect the view definition and reduce exposure of sensitive information through view metadata.
+
+```sql
+CREATE OR REPLACE SECURE VIEW CUSTOMER_PUBLIC_V AS
+SELECT
+    CUSTOMER_ID,
+    CUSTOMER_NAME,
+    REGION
+FROM CUSTOMERS;
+```
+
+Grant access to the view:
+
+```sql
+GRANT SELECT ON VIEW CUSTOMER_PUBLIC_V
+TO ROLE DATA_ANALYST;
+```
+
+A user with access to the view does not automatically receive direct access to the underlying table. Secure views do not replace RBAC, masking policies, or row access policies where those controls are needed.
+
+| Object | Main purpose |
+|---|---|
+| Standard view | Presents a reusable query |
+| Secure view | Protects view definition and metadata exposure |
+| Masking policy | Controls returned column values |
+| Row access policy | Controls visible rows |
+
+## 8. Access History and governance auditing
+
+The `SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY` view helps audit data access, including information about objects and columns referenced by queries, subject to availability and latency.
+
+```sql
+SELECT *
+FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY
+ORDER BY QUERY_START_TIME DESC
+LIMIT 20;
+```
+
+Other useful metadata views include:
+
+| View | Purpose |
+|---|---|
+| ACCESS_HISTORY | Audit data access |
+| POLICY_REFERENCES | Identify objects associated with policies |
+| TAG_REFERENCES | Identify objects associated with tags |
+| MASKING_POLICIES | Inventory masking policies |
+| ROW_ACCESS_POLICIES | Inventory row access policies |
+| OBJECT_DEPENDENCIES | Understand object dependencies |
+
+Example policy inspection:
+
+```sql
+SELECT *
+FROM SNOWFLAKE.ACCOUNT_USAGE.POLICY_REFERENCES
+ORDER BY POLICY_NAME;
+```
+
+Account Usage views can have latency; they are not necessarily real-time monitoring sources.
+
+## 9. Hands-on lab — Protect customer data
+
+**Environment:** Use the existing practice database and schema `DOMAIN2_DB.ADMIN_LAB`. The lab creates isolated objects and does not change account-wide network or authentication settings.
+
+### Step A — Create sample data
+
+```sql
+USE ROLE SYSADMIN;
+USE DATABASE DOMAIN2_DB;
+USE SCHEMA ADMIN_LAB;
+
+CREATE OR REPLACE TABLE GOV_CUSTOMERS (
+    CUSTOMER_ID NUMBER,
+    CUSTOMER_NAME VARCHAR,
+    EMAIL VARCHAR,
+    REGION VARCHAR
+);
+
+INSERT INTO GOV_CUSTOMERS VALUES
+(1, 'Ravi', 'ravi@example.com', 'EAST'),
+(2, 'Priya', 'priya@example.com', 'WEST'),
+(3, 'Kiran', 'kiran@example.com', 'EAST'),
+(4, 'Anu', 'anu@example.com', 'NORTH');
+```
+
+### Step B — Create practice roles
+
+Use an administrative role authorized to create roles:
+
+```sql
+USE ROLE USERADMIN;
+
+CREATE ROLE IF NOT EXISTS GOV_EAST_ANALYST;
+CREATE ROLE IF NOT EXISTS GOV_WEST_ANALYST;
+CREATE ROLE IF NOT EXISTS GOV_DATA_ADMIN;
+```
+
+Optional test-user grant (replace the placeholder with an existing username):
+
+```sql
+GRANT ROLE GOV_EAST_ANALYST TO USER YOUR_TEST_USER;
+```
+
+### Step C — Grant object privileges
+
+```sql
+USE ROLE SECURITYADMIN;
+
+GRANT USAGE ON DATABASE DOMAIN2_DB
+TO ROLE GOV_EAST_ANALYST;
+GRANT USAGE ON SCHEMA DOMAIN2_DB.ADMIN_LAB
+TO ROLE GOV_EAST_ANALYST;
+GRANT SELECT ON TABLE DOMAIN2_DB.ADMIN_LAB.GOV_CUSTOMERS
+TO ROLE GOV_EAST_ANALYST;
+
+GRANT USAGE ON DATABASE DOMAIN2_DB
+TO ROLE GOV_WEST_ANALYST;
+GRANT USAGE ON SCHEMA DOMAIN2_DB.ADMIN_LAB
+TO ROLE GOV_WEST_ANALYST;
+GRANT SELECT ON TABLE DOMAIN2_DB.ADMIN_LAB.GOV_CUSTOMERS
+TO ROLE GOV_WEST_ANALYST;
+
+GRANT USAGE ON DATABASE DOMAIN2_DB
+TO ROLE GOV_DATA_ADMIN;
+GRANT USAGE ON SCHEMA DOMAIN2_DB.ADMIN_LAB
+TO ROLE GOV_DATA_ADMIN;
+GRANT SELECT ON TABLE DOMAIN2_DB.ADMIN_LAB.GOV_CUSTOMERS
+TO ROLE GOV_DATA_ADMIN;
+```
+
+### Step D — Create and attach the masking policy
+
+```sql
+USE ROLE SYSADMIN;
+USE DATABASE DOMAIN2_DB;
+USE SCHEMA ADMIN_LAB;
+
+CREATE OR REPLACE MASKING POLICY GOV_EMAIL_MASK
+AS (VAL VARCHAR)
+RETURNS VARCHAR ->
+  CASE
+    WHEN IS_ROLE_IN_SESSION('GOV_DATA_ADMIN')
+      THEN VAL
+    ELSE 'MASKED'
+  END;
+
+ALTER TABLE GOV_CUSTOMERS
+  MODIFY COLUMN EMAIL
+  SET MASKING POLICY GOV_EMAIL_MASK;
+```
+
+### Step E — Create and attach the row access policy
+
+```sql
+CREATE OR REPLACE ROW ACCESS POLICY GOV_REGION_POLICY
+AS (REGION_NAME VARCHAR)
+RETURNS BOOLEAN ->
+  CASE
+    WHEN IS_ROLE_IN_SESSION('GOV_DATA_ADMIN')
+      THEN TRUE
+    WHEN IS_ROLE_IN_SESSION('GOV_EAST_ANALYST')
+      THEN REGION_NAME = 'EAST'
+    WHEN IS_ROLE_IN_SESSION('GOV_WEST_ANALYST')
+      THEN REGION_NAME = 'WEST'
+    ELSE FALSE
+  END;
+
+ALTER TABLE GOV_CUSTOMERS
+  ADD ROW ACCESS POLICY GOV_REGION_POLICY
+  ON (REGION);
+```
+
+### Step F — Create and apply a classification tag
+
+```sql
+CREATE OR REPLACE TAG GOV_DATA_CLASSIFICATION;
+
+ALTER TABLE GOV_CUSTOMERS
+  SET TAG GOV_DATA_CLASSIFICATION = 'CONFIDENTIAL';
+
+ALTER TABLE GOV_CUSTOMERS
+  MODIFY COLUMN EMAIL
+  SET TAG GOV_DATA_CLASSIFICATION = 'PII';
+```
+
+### Step G — Test the policies
+
+```sql
+USE ROLE GOV_EAST_ANALYST;
+
+SELECT *
+FROM DOMAIN2_DB.ADMIN_LAB.GOV_CUSTOMERS;
+```
+
+Expected: only EAST rows are visible and EMAIL is masked.
+
+Repeat with `GOV_WEST_ANALYST`; expected: only WEST rows and masked email. Test `GOV_DATA_ADMIN` after ensuring the role has the required object privileges; expected: all rows and original email values.
+
+A role referenced in a policy does not automatically grant that role to a user, and does not grant table access. Configure RBAC privileges and policy conditions separately.
+
+### Step H — Inspect governance metadata
+
+```sql
+SHOW MASKING POLICIES;
+SHOW ROW ACCESS POLICIES;
+SHOW TAGS;
+
+SELECT *
+FROM SNOWFLAKE.ACCOUNT_USAGE.POLICY_REFERENCES
+WHERE REF_ENTITY_NAME = 'GOV_CUSTOMERS';
+
+SELECT *
+FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+WHERE OBJECT_NAME = 'GOV_CUSTOMERS';
+```
+
+### Snowsight and SnowSQL execution
+
+- **Snowsight:** Open a worksheet, choose the correct role/database/schema, and run the lab in steps. Inspect objects through the object explorer and governance metadata queries.
+- **SnowSQL:** Connect using the configured connection and run the same SQL statements. Use `SHOW`, `DESCRIBE`, and SELECT queries to inspect results.
+- Run each step in order; policy creation and attachment require suitable privileges.
+- Use only a practice database. Do not apply these sample policies to production tables without validating role membership, policy logic, and recovery access.
+
+### Lab completion checklist
+
+- [ ] Created GOV_CUSTOMERS and inserted four sample records.
+- [ ] Created the three practice roles.
+- [ ] Granted database, schema, and table privileges.
+- [ ] Created and attached GOV_EMAIL_MASK.
+- [ ] Created and attached GOV_REGION_POLICY.
+- [ ] Created table and column tags.
+- [ ] Tested East, West, and Admin role outcomes.
+- [ ] Inspected policy and tag references.
+
+Learner reported the lab complete on this study session.
+
+## 10. Key takeaways
+
+1. RBAC controls object access; masking controls visible column values; row access controls visible rows.
+2. Masking does not overwrite the underlying stored data.
+3. A masking policy does not grant SELECT.
+4. A row access policy returns a Boolean decision for each row.
+5. Row access policy evaluation precedes masking policy evaluation.
+6. Tags label and classify objects; tag-based masking can connect attributes to protection.
+7. Classification identifies sensitive data; it does not automatically protect it.
+8. Secure views protect view definitions and metadata exposure; they do not replace RBAC.
+9. Access History supports data-access auditing; Account Usage views can have latency.
+10. A policy condition referring to a role does not grant that role to a user or grant object privileges.
+
+## 11. Exam traps
+
+- Do not confuse column masking with row filtering.
+- Do not confuse object privileges with policy conditions.
+- Do not assume classification automatically masks or encrypts data.
+- Do not assume a secure view grants direct access to its base table.
+- Remember row access evaluation precedes masking evaluation.
+- Remember policy signatures and protected column data types must be compatible.
+- Do not treat Account Usage metadata as necessarily real-time.
+
+## 12. Topic 5 quiz — Questions, answers, and explanations
+
+**Learner result: 5/5 (100%). All answers correct.**
+
+### Q1. A user can query a customer table but should see masked email addresses. Which feature is most appropriate?
+
+A. Row access policy  
+B. Masking policy  
+C. Network policy  
+D. Resource monitor
+
+**Correct answer: B — Masking policy.** It controls the value returned from a protected column.
+
+### Q2. Which Snowflake feature determines whether an individual row is visible to a user?
+
+A. Object tag  
+B. Secure view  
+C. Row access policy  
+D. Authentication policy
+
+**Correct answer: C — Row access policy.** It returns a Boolean decision for each row.
+
+### Q3. A table has both a row access policy and a masking policy. Which is evaluated first?
+
+A. Masking policy  
+B. Row access policy  
+C. RBAC is evaluated after both  
+D. They are never evaluated together
+
+**Correct answer: B — Row access policy.** Row filtering is evaluated before masking.
+
+### Q4. Which statement about classification is correct?
+
+A. It automatically grants access to sensitive columns  
+B. It identifies and categorizes potentially sensitive data  
+C. It encrypts all classified columns  
+D. It replaces masking policies
+
+**Correct answer: B.** Classification helps identify sensitive data; separate controls are needed to protect it.
+
+### Q5. Which statements are correct? Select all that apply.
+
+A. Tags can help classify data objects and columns  
+B. A masking policy grants SELECT privilege  
+C. Access History helps audit data access  
+D. A secure view automatically grants access to its base table
+
+**Correct answers: A and C.** Tags support classification and Access History supports auditing. Masking does not grant SELECT, and querying a secure view does not automatically grant direct base-table access.
+
+## 13. Assessment and remediation record
+
+| Assessment | Result | Status |
+|---|---:|---|
+| Topic 5 quiz | 5/5 (100%) | Passed |
+| Incorrect answers | 0 | None |
+| Remediation | Not required | Complete |
+| Hands-on lab | Learner reported complete | Complete |
+
+**Topic 5 completion gate:** Passed the topic quiz with 100%, exceeding the 90% target. Domain 2 remains in progress until the remaining topics and domain assessment are completed.
