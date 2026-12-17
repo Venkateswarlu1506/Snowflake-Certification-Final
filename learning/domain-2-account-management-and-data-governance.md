@@ -1707,3 +1707,473 @@ D. File → Table → Account → Root
 
 **Topic 6 completion gate:** Knowledge check passed at 100%. Domain 2 remains in progress until the remaining topics and the domain-end assessment are completed.
 
+
+
+---
+
+# Topic 7 — Data Sharing and Collaboration
+
+## Learning objectives
+
+Explain Snowflake Secure Data Sharing; distinguish provider and consumer responsibilities; create and consume shares; compare direct shares, listings, Data Exchanges, reader accounts and Data Clean Rooms; and use secure views to expose only approved data.
+
+## 1. Secure Data Sharing fundamentals
+
+A Snowflake share is a named object that packages the privileges and database objects a provider makes available to consumer accounts. In normal Secure Data Sharing, data is queried in place rather than copied into a separate consumer-owned table. Provider changes are reflected when consumers query the shared data. Shared objects are read-only to consumers, and the provider can revoke access.
+
+```mermaid
+flowchart TD
+ P[Provider account: owns data] -->|Grants selected object privileges| S[Share]
+ S -->|Makes share available| C[Consumer account]
+ C -->|Creates imported database| D[Read-only shared database]
+ D --> Q[Consumer queries with its warehouse]
+```
+
+### Provider and consumer responsibilities
+
+| Provider | Consumer |
+|---|---|
+| Owns source database and objects | Creates a database from the share |
+| Creates and manages the share | Grants local roles access to imported database |
+| Grants database/schema/object privileges to share | Queries shared objects |
+| Adds/removes consumer accounts | Cannot modify provider's shared tables |
+| Can revoke access | Pays compute for its own queries |
+
+Cost principle: provider pays storage for its source data; consumer pays compute for queries it runs against shared data. Normal secure sharing does not create a second consumer storage copy of the shared table.
+
+## 2. Provider-side share creation
+
+The provider grants a sequence of privileges: database USAGE, schema USAGE, then SELECT on the chosen table or view. The share itself is not a role and does not grant access to every object automatically.
+
+```sql
+USE ROLE ACCOUNTADMIN;
+
+CREATE SHARE ECOMMERCE_SHARE;
+
+GRANT USAGE ON DATABASE DOMAIN2_DB
+TO SHARE ECOMMERCE_SHARE;
+
+GRANT USAGE ON SCHEMA DOMAIN2_DB.ADMIN_LAB
+TO SHARE ECOMMERCE_SHARE;
+
+GRANT SELECT ON TABLE DOMAIN2_DB.ADMIN_LAB.GOV_CUSTOMERS
+TO SHARE ECOMMERCE_SHARE;
+
+SHOW SHARES;
+DESC SHARE ECOMMERCE_SHARE;
+SHOW GRANTS TO SHARE ECOMMERCE_SHARE;
+```
+
+Add an actual consumer account only when its identifier is known and the provider account is configured for sharing:
+
+```sql
+ALTER SHARE ECOMMERCE_SHARE
+ADD ACCOUNTS = CONSUMER_ACCOUNT_IDENTIFIER;
+```
+
+Replace the placeholder with a real account identifier; never execute the placeholder literally. Privileges can also be granted through supported database-role sharing patterns.
+
+## 3. Consumer-side import
+
+The consumer creates a database from the provider's share:
+
+```sql
+CREATE DATABASE IMPORTED_ECOMMERCE
+FROM SHARE PROVIDER_ACCOUNT_IDENTIFIER.ECOMMERCE_SHARE;
+
+GRANT IMPORTED PRIVILEGES
+ON DATABASE IMPORTED_ECOMMERCE
+TO ROLE ANALYST_ROLE;
+
+USE ROLE ANALYST_ROLE;
+
+SELECT *
+FROM IMPORTED_ECOMMERCE.ADMIN_LAB.GOV_CUSTOMERS;
+```
+
+The provider controls what the share exposes. The consumer controls which local roles may use the imported database. Creating the imported database does not automatically give every consumer user access.
+
+A consumer creates one imported database per share and can consume multiple different shares.
+
+## 4. Direct shares, listings and Data Exchanges
+
+| Mechanism | Main purpose | Important distinction |
+|---|---|---|
+| Direct share | Share directly with one or more Snowflake accounts | Same-region sharing |
+| Listing | Publish a data product or Native App with descriptive metadata | Can support cross-region/cross-cloud distribution through auto-fulfillment |
+| Data Exchange | Curated hub for a selected group of invited organizations | Participants publish and consume listings within the group |
+
+```mermaid
+flowchart TD
+ A[Provider data] --> B{Collaboration model}
+ B --> C[Direct share: same region]
+ B --> D[Listing: private or public distribution]
+ D --> E[Auto-fulfillment for supported cross-region/cloud delivery]
+ D --> F[Data Exchange: invited participant group]
+```
+
+Listings support richer product metadata and distribution workflows than a simple direct share. Auto-fulfillment can replicate/fulfill data to supported regions and cloud platforms. Do not confuse this with a direct share being inherently cross-region.
+
+## 5. Reader accounts
+
+A provider can create a reader account for a consumer that does not have its own Snowflake account. The reader account is created and owned by the provider. It can query data shared with it, but it is not equivalent to a full Snowflake account with unrestricted capabilities. The provider is responsible for reader-account usage costs.
+
+## 6. Data Clean Rooms
+
+A normal share makes selected objects queryable by a consumer within the granted permissions. A Data Clean Room is designed for controlled collaboration and analysis: the provider can constrain the analyses that collaborators are permitted to run, reducing unrestricted exposure of underlying datasets.
+
+Example: a retailer and advertising partner measure campaign overlap without granting each other unrestricted access to customer-level records.
+
+## 7. Secure views for sharing
+
+A provider should expose only the columns and rows required by the consumer. A secure view can be granted to a share instead of granting direct access to a base table.
+
+```sql
+CREATE OR REPLACE SECURE VIEW
+DOMAIN2_DB.ADMIN_LAB.SHARED_CUSTOMER_SUMMARY AS
+SELECT CUSTOMER_ID, REGION
+FROM DOMAIN2_DB.ADMIN_LAB.GOV_CUSTOMERS;
+
+GRANT SELECT ON VIEW
+DOMAIN2_DB.ADMIN_LAB.SHARED_CUSTOMER_SUMMARY
+TO SHARE ECOMMERCE_SHARE;
+```
+
+Inspect the source table first if column names differ:
+
+```sql
+DESCRIBE TABLE DOMAIN2_DB.ADMIN_LAB.GOV_CUSTOMERS;
+```
+
+A secure view can help protect view-definition details and limit exposed data. It does not replace correct RBAC, masking policies, or row access policies.
+
+## 8. Hands-on lab — provider-side share
+
+This lab prepares a share in the learner's account. Full provider-to-consumer testing requires a second Snowflake account or a valid consumer account identifier. Do not add an unknown account identifier.
+
+### Step A — create a share-ready secure view
+
+```sql
+USE ROLE ACCOUNTADMIN;
+USE DATABASE DOMAIN2_DB;
+USE SCHEMA ADMIN_LAB;
+
+CREATE OR REPLACE SECURE VIEW D2_SHARED_CUSTOMER_SUMMARY AS
+SELECT CUSTOMER_ID, REGION
+FROM GOV_CUSTOMERS;
+
+SELECT * FROM D2_SHARED_CUSTOMER_SUMMARY;
+```
+
+If the source table has different columns, run DESCRIBE TABLE and adjust the projection to match the actual table.
+
+### Step B — create the share and grant access
+
+```sql
+CREATE OR REPLACE SHARE D2_CUSTOMER_SHARE;
+
+GRANT USAGE ON DATABASE DOMAIN2_DB
+TO SHARE D2_CUSTOMER_SHARE;
+
+GRANT USAGE ON SCHEMA DOMAIN2_DB.ADMIN_LAB
+TO SHARE D2_CUSTOMER_SHARE;
+
+GRANT SELECT ON VIEW
+DOMAIN2_DB.ADMIN_LAB.D2_SHARED_CUSTOMER_SUMMARY
+TO SHARE D2_CUSTOMER_SHARE;
+
+SHOW SHARES;
+DESC SHARE D2_CUSTOMER_SHARE;
+SHOW GRANTS TO SHARE D2_CUSTOMER_SHARE;
+```
+
+### Step C — optional consumer account
+
+Only if a valid second account identifier is available and sharing is enabled:
+
+```sql
+ALTER SHARE D2_CUSTOMER_SHARE
+ADD ACCOUNTS = CONSUMER_ACCOUNT_IDENTIFIER;
+```
+
+Consumer-side workflow, to run in the consumer account:
+
+```sql
+CREATE DATABASE D2_IMPORTED_CUSTOMERS
+FROM SHARE PROVIDER_ACCOUNT_IDENTIFIER.D2_CUSTOMER_SHARE;
+
+GRANT IMPORTED PRIVILEGES
+ON DATABASE D2_IMPORTED_CUSTOMERS
+TO ROLE ANALYST_ROLE;
+
+SELECT *
+FROM D2_IMPORTED_CUSTOMERS.ADMIN_LAB.D2_SHARED_CUSTOMER_SUMMARY;
+```
+
+### Step D — inspect and clean up
+
+```sql
+SHOW SHARES;
+DESC SHARE D2_CUSTOMER_SHARE;
+SHOW GRANTS TO SHARE D2_CUSTOMER_SHARE;
+
+-- Optional cleanup after testing:
+DROP SHARE D2_CUSTOMER_SHARE;
+```
+
+### Snowsight workflow
+
+1. Open Data Sharing / External Sharing in Snowsight.
+2. Inspect shares created by the account.
+3. Open the share to review shared objects and consumers.
+4. Compare with SHOW SHARES, DESC SHARE and SHOW GRANTS TO SHARE.
+5. Menu labels can vary across Snowsight versions. If share creation is unavailable, record the error; do not change account settings blindly.
+
+### SnowSQL workflow
+
+Connect to the provider account with a role that has the required privileges, run the same provider-side SQL statements, and inspect output using SHOW and DESC commands. Use a separate SnowSQL connection to the consumer account for the import workflow.
+
+### Lab checklist
+
+- [ ] Created a secure view exposing only selected columns.
+- [ ] Created D2_CUSTOMER_SHARE.
+- [ ] Granted database USAGE to the share.
+- [ ] Granted schema USAGE to the share.
+- [ ] Granted SELECT on the secure view to the share.
+- [ ] Inspected the share and grants.
+- [ ] Understood the consumer import and local role grant.
+- [ ] Added a consumer only if a valid second account was available.
+
+## 9. Key takeaways
+
+1. A share makes selected database objects available to consumer accounts.
+2. Provider owns and manages the share; consumer imports and queries it.
+3. Normal Secure Data Sharing queries data in place and does not create a separate consumer table copy.
+4. Shared objects are read-only to consumers.
+5. Provider pays storage; consumer pays compute for its queries.
+6. Direct shares are for same-region accounts.
+7. Listings provide product metadata and can support cross-region/cross-cloud fulfillment.
+8. Data Exchanges provide a curated collaboration hub for invited participants.
+9. Reader accounts are created and owned by the provider for consumers without their own Snowflake account.
+10. Data Clean Rooms constrain collaboration analyses.
+11. Secure views can limit which columns/rows are exposed but do not replace governance controls.
+
+## 10. Exam traps
+
+- Consumer cannot UPDATE, INSERT, DELETE or DROP provider's shared table.
+- Direct share should not be confused with cross-region listing auto-fulfillment.
+- Consumer pays its query compute; provider continues paying source storage.
+- Reader account is provider-created and provider-owned; provider bears usage costs.
+- Clean Room is controlled analysis, not unrestricted data access.
+- Imported database creation does not automatically grant all local consumer roles access.
+- A share needs database and schema USAGE plus object-level privilege such as SELECT.
+
+## 11. Initial topic quiz — answers and explanations
+
+### Q1. Which statement best describes Snowflake Secure Data Sharing?
+
+A. It copies provider tables into consumer storage.  
+B. It allows consumers to query provider data in place without creating a separate data copy.  
+C. It automatically grants all consumer users access.  
+D. It allows consumers to modify provider tables.
+
+**Correct: B.** Normal secure sharing lets consumers query the provider's data in place; shared objects are read-only to consumers.
+
+### Q2. Which sharing mechanism is appropriate for sharing data with an account in another region?
+
+A. Direct share only  
+B. Temporary table  
+C. Listing with cross-cloud auto-fulfillment  
+D. Internal stage
+
+**Correct: C.** Listings with auto-fulfillment support cross-region/cross-cloud distribution where supported. Direct shares are same-region.
+
+### Q3. Who pays for storage and compute in normal secure sharing?
+
+A. Provider pays both.  
+B. Consumer pays both.  
+C. Provider pays storage; consumer pays compute for its queries.  
+D. Snowflake pays both.
+
+**Correct: C.** Provider owns and stores the source data; consumer runs its own warehouse queries.
+
+### Q4. Which statements about reader accounts are correct? Select all that apply.
+
+A. They are created and owned by the provider.  
+B. They allow consumers without their own Snowflake account to query shared data.  
+C. They provide the same unrestricted capabilities as a full Snowflake account.  
+D. The provider is responsible for their usage costs.
+
+**Correct: A, B and D.** Reader accounts are provider-created and provider-funded for consumers without their own Snowflake account. They are not equivalent to full accounts.
+
+### Q5. Which feature is best when organizations want controlled analysis without unrestricted access to underlying data?
+
+A. Direct share  
+B. Data Clean Room  
+C. Transient table  
+D. Time Travel
+
+**Correct: B.** Clean Rooms constrain the permitted collaboration analysis.
+
+### Initial score
+
+Learner responses: 1B, 2A, 3C, 4B, 5A.  
+Score: **2/5 (40%)**. Correct Q1 and Q3. Incorrect concepts: cross-region listings, reader-account ownership/cost (partial multi-select), and Clean Rooms.
+
+## 12. Remediation quiz — answers and explanations
+
+### R1. Provider wants to share data with a Snowflake account in a different region. Which mechanism?
+
+A. Direct share only  
+B. Listing with auto-fulfillment  
+C. Temporary table  
+D. Reader account
+
+**Correct: B.** Listings with auto-fulfillment support cross-region/cross-cloud distribution.
+
+### R2. Who creates and owns a reader account?
+
+A. Consumer  
+B. Provider  
+C. Marketplace consumer  
+D. End user
+
+**Correct: B.** The provider creates and owns it.
+
+### R3. Who pays for reader-account usage?
+
+A. Consumer  
+B. Provider  
+C. Neither  
+D. Always Snowflake
+
+**Correct: B.** Provider is responsible for reader-account usage costs.
+
+### R4. Which feature enables controlled analysis between organizations?
+
+A. Direct share  
+B. Data Clean Room  
+C. Time Travel  
+D. Transient table
+
+**Correct: B.** Clean Rooms constrain the analyses collaborators can run.
+
+### R5. Which statement about a normal secure share is correct?
+
+A. Consumer can update provider tables.  
+B. Provider data is normally queried in place.  
+C. Consumer always pays provider storage.  
+D. Share automatically grants all consumer roles access.
+
+**Correct: B.** Secure sharing avoids a separate consumer copy; local consumer roles still need privileges on the imported database.
+
+**Remediation score: 5/5 (100%).** Learner passed the focused remediation.
+
+## 13. Fresh topic assessment — answers and explanations
+
+### Q1. What is the primary purpose of a Snowflake share?
+
+A. Copy data into another account  
+B. Provide controlled access to selected database objects  
+C. Transfer database ownership  
+D. Create a backup
+
+**Correct: B.** A share packages object access for consumer accounts.
+
+### Q2. What happens when a provider updates data in a shared table?
+
+A. Consumer must reload the data  
+B. Consumer sees the updated data through the share  
+C. Share becomes invalid  
+D. Consumer receives a physical copy
+
+**Correct: B.** The consumer queries provider data in place and sees current provider data.
+
+### Q3. Which privilege is required on a database before granting its objects to a share?
+
+A. SELECT  
+B. OWNERSHIP  
+C. USAGE  
+D. INSERT
+
+**Correct: C.** Database USAGE is required; the schema also needs USAGE, and the table/view needs SELECT. SELECT is not a substitute for database USAGE.
+
+### Q4. Which statement about consumer access is correct?
+
+A. Every consumer user automatically gets access  
+B. Consumer grants local roles access to the imported database  
+C. Consumer must become ACCOUNTADMIN  
+D. Provider must create every consumer user
+
+**Correct: B.** Consumer controls local role access to the imported database.
+
+### Q5. Which mechanism supports cross-region sharing through auto-fulfillment?
+
+A. Direct share  
+B. Listing  
+C. Temporary table  
+D. Internal stage
+
+**Correct: B.** Listings support auto-fulfillment across supported regions/clouds.
+
+### Q6. Who pays for compute when a consumer queries shared data?
+
+A. Provider  
+B. Consumer  
+C. Marketplace  
+D. Both always split the cost
+
+**Correct: B.** Consumer runs its own warehouse queries and pays the compute cost.
+
+### Q7. Provider wants to share with a company that has no Snowflake account. What can provider create?
+
+A. Reader account  
+B. Materialized view  
+C. Transient database  
+D. Network rule
+
+**Correct: A.** A reader account is created and owned by the provider.
+
+### Q8. Which statements about normal secure sharing are correct? Select all that apply.
+
+A. Shared objects are read-only to consumers.  
+B. Data is normally queried in place.  
+C. Consumers automatically own shared tables.  
+D. Provider can revoke access.
+
+**Correct: A, B and D.** Shared data remains provider-owned; consumers query it read-only, and provider controls the share.
+
+### Q9. Which feature is designed for controlled collaboration and analysis without unrestricted exposure?
+
+A. Data Clean Room  
+B. Direct share  
+C. Time Travel  
+D. Fail-safe
+
+**Correct: A.** Clean Rooms provide governed collaboration analysis.
+
+### Q10. Which statements about listings are correct? Select all that apply.
+
+A. They can publish data products with descriptive metadata.  
+B. They can support cross-region sharing through auto-fulfillment.  
+C. They are identical to reader accounts.  
+D. They can be used for public or private distribution.
+
+**Correct: A, B and D.** Listings support data-product publishing and public/private distribution; they are not reader accounts.
+
+### Fresh assessment score
+
+Learner responses: 1B, 2B, 3B, 4B, 5B, 6B, 7A, 8ABD, 9A, 10ABD.  
+Score: **9/10 (90%)**. Only Q3 was incorrect; learner selected B (OWNERSHIP), while the correct answer is C (USAGE). Remember database USAGE → schema USAGE → table/view SELECT.
+
+## 14. Completion record
+
+| Item | Result | Status |
+|---|---:|---|
+| Initial quiz | 2/5 (40%) | Remediated |
+| Focused remediation | 5/5 (100%) | Passed |
+| Fresh assessment | 9/10 (90%) | Passed |
+| Lab | Lesson and SQL lab provided; execution not yet confirmed | Pending confirmation |
+| Topic completion gate | Fresh assessment meets 90% threshold | Passed |
+
+**Topic 7 knowledge gate passed.** Domain 2 remains in progress until remaining topics and the domain-end assessment are completed.
