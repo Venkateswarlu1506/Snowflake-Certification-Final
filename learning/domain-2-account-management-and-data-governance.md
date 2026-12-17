@@ -753,3 +753,12 @@ Pending — administer an original exam-style assessment after the lesson; compl
 - Incorrect Q5: Blocked identifiers take precedence over overlapping allowed identifiers.
 - Incorrect Q8: Network rules are schema-level objects, not account-level roles.
 - Status: Review these three distinctions, then complete a fresh assessment with at least 9/10.
+
+
+#### Topic 4 — Focused remediation attempt 1
+- Score: **1/3 (33.3%)** — remediation not yet mastered; no fresh full assessment issued.
+- Responses: Q1 A (incorrect; correct B), Q2 B (correct), Q3 A (incorrect; correct B).
+- Q1 reinforcement: a network rule groups network identifiers; the network policy references rules and determines allow/block.
+- Q2 mastered: blocked identifiers take precedence over overlapping allowed identifiers.
+- Q3 reinforcement: a network rule is a schema-level object, created within a database schema; it is not an account-level role.
+- Next step: repeat focused concept review and take another short remediation check before issuing a fresh 10-question assessment.
