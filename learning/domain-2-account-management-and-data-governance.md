@@ -646,3 +646,100 @@ Keep the private key on the client and out of GitHub and shared documents.
 - Answers: 1B, 2B, 3B, 4B, 5B, 6A/B/C/D, 7B, 8B, 9A, 10A/B/C.
 - All answers correct. This fresh assessment satisfies the ≥90% topic completion gate.
 - Combined record: initial quiz 4/5 (80%); focused key-pair remediation 3/3 (100%); fresh assessment 10/10 (100%). Topic 3 status: **PASSED**.
+
+
+## Topic 4 — Network Security
+
+### Learning objectives
+Understand network policies, network rules, IP allow/block lists, policy attachment and precedence, ingress/egress, private connectivity, inspection commands, and safe administration.
+
+### 1. Network security layers
+Network security asks whether a connection originates from an allowed network location/path. Authentication verifies identity; authorization determines permitted actions. Network controls complement, rather than replace, authentication and RBAC.
+
+Conceptual connection path:
+Client/application -> network controls -> authentication -> authorization -> Snowflake resources.
+Exact enforcement points can vary by connection method and security configuration.
+
+### 2. Network policies
+A network policy controls inbound access to the Snowflake service and internal stages based on request origin. Legacy policies can use ALLOWED_IP_LIST and BLOCKED_IP_LIST. New configurations should generally use network rules with policies.
+Example legacy syntax (for learning/legacy administration only):
+```sql
+CREATE NETWORK POLICY CORP_NETWORK_POLICY
+  ALLOWED_IP_LIST = ('203.0.113.10/32', '198.51.100.0/24')
+  BLOCKED_IP_LIST = ('198.51.100.25/32')
+  COMMENT = 'Example corporate network';
+```
+These are documentation-only IP ranges, not real corporate addresses.
+
+### 3. Network rules
+Network rules are schema-level objects grouping related network identifiers. A rule does not itself decide allow/block; the policy assigns it to an allowed or blocked list.
+Important properties:
+- MODE: INGRESS or EGRESS (depending on the feature/use).
+- TYPE: identifier type, such as IPV4, IPV6 (AWS-specific support), AWSVPCEID, AZURELINKID, GCPPSCID.
+- VALUE_LIST: identifiers or CIDR ranges.
+- COMMENT: purpose documentation.
+Example:
+```sql
+USE DATABASE DOMAIN2_DB;
+USE SCHEMA ADMIN_LAB;
+
+CREATE OR REPLACE NETWORK RULE CORP_INGRESS_RULE
+  MODE = INGRESS
+  TYPE = IPV4
+  VALUE_LIST = ('203.0.113.10/32', '198.51.100.0/24')
+  COMMENT = 'Approved corporate source IP ranges';
+
+CREATE OR REPLACE NETWORK POLICY CORP_RULE_POLICY
+  ALLOWED_NETWORK_RULE_LIST = ('CORP_INGRESS_RULE')
+  COMMENT = 'Allow approved corporate ingress';
+```
+Network rules support IPv4 CIDR ranges, supported IPv6 formats/platforms, and cloud private endpoint identifiers. Exact supported combinations depend on cloud and feature.
+
+### 4. Applying policies and precedence
+A policy must be attached to enforce restrictions. Examples:
+```sql
+ALTER ACCOUNT SET NETWORK_POLICY = CORP_RULE_POLICY;
+ALTER USER ANALYST_USER SET NETWORK_POLICY = CORP_RULE_POLICY;
+```
+Do not execute these activation statements in the training lab with documentation-only IPs.
+Precedence: security-integration policy > user policy > account policy. The most specific applicable policy overrides the more general policy. One policy can be associated with an account at a time; a user can have one policy at a time.
+Blocked identifiers take precedence over overlapping allowed identifiers. An allowlist restricts access to listed identifiers for that identifier type; other origins of that type are not automatically allowed.
+
+### 5. Ingress, egress, private connectivity
+- Ingress: traffic into Snowflake; network policies protect inbound service/internal-stage access.
+- Egress: traffic from Snowflake to an external destination; external network access uses network rules and an external access integration.
+- Private connectivity options include AWS PrivateLink, Azure Private Link, and Google Cloud Private Service Connect. Private connectivity does not replace authentication or object privileges.
+
+### 6. Inspection and troubleshooting
+```sql
+SHOW NETWORK POLICIES;
+SHOW NETWORK RULES;
+DESCRIBE NETWORK POLICY CORP_RULE_POLICY;
+DESCRIBE NETWORK RULE CORP_INGRESS_RULE;
+SHOW PARAMETERS LIKE 'NETWORK_POLICY' IN ACCOUNT;
+SHOW PARAMETERS LIKE 'NETWORK_POLICY' IN USER ANALYST_USER;
+```
+An unattached policy is not enforcing inbound restrictions. Account-wide activation can interrupt access for users whose source does not match. Verify the real public egress IP/private endpoint identifiers and recovery access before activation.
+
+### 7. Snowsight and SnowSQL lab
+1. Use an authorized role (typically SECURITYADMIN or higher for account activation; object privileges also matter).
+2. Select DOMAIN2_DB.ADMIN_LAB.
+3. Create CORP_INGRESS_RULE and CORP_RULE_POLICY using the examples above.
+4. Run SHOW NETWORK RULES and SHOW NETWORK POLICIES.
+5. DESCRIBE both objects and inspect their properties.
+6. Do not attach the sample policy to the account/user: documentation IPs are not the learner's actual source IP.
+The same SQL runs in Snowsight and SnowSQL; SnowSQL connects with `snowsql -c myconnection`.
+
+### 8. Key takeaways / exam traps
+- Policy controls access; rule groups network identifiers.
+- New designs should generally use network rules, not direct legacy IP lists.
+- A policy must be attached to take effect.
+- Precedence: security integration > user > account.
+- Blocked wins over allowed on overlap.
+- Ingress is inbound; egress is outbound.
+- External network access is not the same as an inbound network policy.
+- Private connectivity is not authentication or authorization.
+- Avoid locking yourself out when activating account-wide policies.
+
+### Topic 4 assessment
+Pending — administer an original exam-style assessment after the lesson; completion gate is at least 90%.
