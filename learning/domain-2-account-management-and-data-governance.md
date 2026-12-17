@@ -186,3 +186,205 @@ FROM DOMAIN2_DB.ADMIN_LAB.ADMIN_TEST;
 
 **Assessment record:** All five answers correct; 100%. Topic completion gate met.
 
+
+
+## Topic 2 — Role-Based Access Control (RBAC)
+
+**Status:** Lesson taught; topic quiz passed (5/5, 100%). Hands-on SQL lab provided; execution completion not yet confirmed.
+
+### 1. RBAC fundamentals
+
+Role-Based Access Control (RBAC) centralizes authorization through roles rather than granting every permission directly to every user.
+
+Conceptual flow:
+
+```text
+Users
+  ↓ are granted
+Roles
+  ↓ receive
+Privileges
+  ↓ authorize actions on
+Snowflake objects
+```
+
+- A user is an identity that authenticates to Snowflake.
+- A role is a collection of privileges and can be granted to users or other roles.
+- Privileges authorize operations on securable objects.
+- A user can have multiple roles; the active role context determines the role-based privileges available to the session.
+
+### 2. Standard system-defined account roles
+
+| Role | Main responsibility |
+|---|---|
+| ACCOUNTADMIN | Highest-level standard account administration role |
+| SECURITYADMIN | Security administration and grant management; has MANAGE GRANTS |
+| USERADMIN | User and role administration; has CREATE USER and CREATE ROLE |
+| SYSADMIN | Creates and manages warehouses, databases, and other objects |
+| PUBLIC | Automatically granted to every user; shared baseline role |
+
+ACCOUNTADMIN is the highest-level standard account role and inherits the capabilities of SYSADMIN and SECURITYADMIN through the system role hierarchy. It should be assigned sparingly.
+
+ORGADMIN is an organization-level role, distinct from the standard account roles listed above.
+
+### 3. Role hierarchy and inheritance
+
+A role can be granted to another role. The receiving (parent) role inherits privileges from the granted (child) role.
+
+Example:
+
+```text
+SYSADMIN (parent)
+  ├── DATA_ENGINEER (child)
+  └── DATA_ANALYST (child)
+```
+
+Grant syntax:
+
+```sql
+GRANT ROLE DATA_ENGINEER TO ROLE SYSADMIN;
+```
+
+Interpretation: SYSADMIN inherits privileges granted to DATA_ENGINEER. The grant direction is important.
+
+### 4. Common object privileges
+
+| Privilege | Purpose |
+|---|---|
+| USAGE on database | Allows use of the database |
+| USAGE on schema | Allows use of the schema |
+| USAGE on warehouse | Allows use of the warehouse |
+| SELECT | Reads rows from a table or view |
+| INSERT | Inserts rows |
+| UPDATE | Updates rows |
+| DELETE | Deletes rows |
+| CREATE TABLE | Creates tables in a schema |
+| CREATE SCHEMA | Creates schemas in a database |
+| CREATE WAREHOUSE | Creates warehouses, subject to account-level authorization |
+| OWNERSHIP | Ownership privilege; provides control over the object subject to Snowflake ownership rules |
+
+To query a table using a warehouse, a role generally needs the required access along the object hierarchy (USAGE on database and schema), SELECT on the table or view, and USAGE on the warehouse.
+
+### 5. Hands-on lab — Snowsight and SnowSQL
+
+Run using an administrative role with the required privileges. ACCOUNTADMIN is convenient for a controlled practice account, but production administration should follow least privilege.
+
+Create roles:
+
+```sql
+USE ROLE ACCOUNTADMIN;
+
+CREATE ROLE DATA_ANALYST;
+CREATE ROLE DATA_ENGINEER;
+```
+
+Grant the analyst role to an existing user (replace the placeholder):
+
+```sql
+GRANT ROLE DATA_ANALYST TO USER YOUR_USERNAME;
+```
+
+Grant database and schema access:
+
+```sql
+GRANT USAGE
+ON DATABASE DOMAIN2_DB
+TO ROLE DATA_ANALYST;
+
+GRANT USAGE
+ON SCHEMA DOMAIN2_DB.ADMIN_LAB
+TO ROLE DATA_ANALYST;
+```
+
+Grant table read access:
+
+```sql
+GRANT SELECT
+ON TABLE DOMAIN2_DB.ADMIN_LAB.ADMIN_TEST
+TO ROLE DATA_ANALYST;
+```
+
+Grant warehouse usage (replace with a warehouse that exists in the account):
+
+```sql
+GRANT USAGE
+ON WAREHOUSE CERTIFICATION_WH
+TO ROLE DATA_ANALYST;
+```
+
+Test the role:
+
+```sql
+USE ROLE DATA_ANALYST;
+
+SELECT *
+FROM DOMAIN2_DB.ADMIN_LAB.ADMIN_TEST;
+```
+
+Inspect roles and grants:
+
+```sql
+SHOW ROLES;
+SHOW GRANTS TO ROLE DATA_ANALYST;
+SHOW GRANTS TO USER YOUR_USERNAME;
+```
+
+### 6. Existing grants versus future grants
+
+Future grants apply to objects created after the future grant is configured. They do not automatically grant privileges on existing objects.
+
+Grant SELECT on existing tables in a schema:
+
+```sql
+GRANT SELECT
+ON ALL TABLES IN SCHEMA DOMAIN2_DB.ADMIN_LAB
+TO ROLE DATA_ANALYST;
+```
+
+Grant SELECT on future tables in a schema:
+
+```sql
+GRANT SELECT
+ON FUTURE TABLES IN SCHEMA DOMAIN2_DB.ADMIN_LAB
+TO ROLE DATA_ANALYST;
+```
+
+| Syntax | Scope |
+|---|---|
+| ON ALL TABLES | Existing tables in the specified scope |
+| ON FUTURE TABLES | Tables created in the specified scope after the grant |
+
+### 7. Exam traps
+
+- Granting a child role to a parent role causes the parent to inherit the child's privileges.
+- A user can have multiple roles.
+- Database USAGE alone does not grant SELECT on a table.
+- Querying a table with a warehouse generally requires both data-object privileges and warehouse USAGE.
+- Future grants do not retroactively apply to existing objects.
+- Ownership is not required merely to query a table.
+- ACCOUNTADMIN should not be used as the everyday role for all users.
+- ORGADMIN is organization-level, not one of the five standard account roles discussed above.
+
+### 8. Key takeaways
+
+- Users are identities; roles are privilege containers.
+- Roles can be granted to users and to other roles.
+- A parent role inherits privileges from roles granted to it.
+- Understand the distinction between database/schema/warehouse USAGE and table SELECT.
+- Know the difference between ALL and FUTURE grants.
+- Follow least privilege and avoid routine use of ACCOUNTADMIN.
+
+### 9. Topic 2 quiz — results and explanations
+
+**Score: 5/5 (100%). Passed.**
+
+| Question concept | Correct answer | Explanation |
+|---|---|---|
+| Highest standard account role | ACCOUNTADMIN | Highest-level standard account administration role. |
+| User and role administration | USERADMIN | Has CREATE USER and CREATE ROLE capabilities. |
+| Grant DATA_ANALYST to SYSADMIN | SYSADMIN inherits DATA_ANALYST privileges | The receiving parent role inherits the granted child role's privileges. |
+| Privileges needed to query a table using a warehouse | USAGE on database; USAGE on schema; SELECT on table; USAGE on warehouse | Required access spans the database hierarchy, table, and compute resource. |
+| GRANT SELECT ON FUTURE TABLES | Applies to tables created in the future in the specified scope | It does not retroactively affect existing tables. |
+
+**Assessment record:** All five questions correct, including all four selections on the multi-select question. Score 100%; topic completion gate met.
+
