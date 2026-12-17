@@ -2614,3 +2614,232 @@ Potential cross-domain topics to verify against the current study guide and the 
 - Any additional governance or security objective explicitly listed in the current COF-C03 guide.
 
 **Domain 2 learning-track status:** all eight planned topics have passed their topic-level knowledge gates. The Domain 2 end assessment has not yet been taken. Do not mark the domain fully passed until the official objective cross-check, any identified gap lessons, and the domain assessment are complete.
+
+
+---
+
+# Domain 2 progress checkpoint — 17 December 2026
+
+This is a progress checkpoint, not a Domain 2 pass declaration.
+
+## 17. Supplementary gap lesson — Resource Monitors, Replication and Failover/Failback
+
+### 17.1 Resource monitors
+
+A resource monitor tracks credit consumption for assigned virtual warehouses and can notify or suspend them at configured thresholds. It is not a universal cap on all Snowflake services.
+
+    USE ROLE ACCOUNTADMIN;
+
+    CREATE OR REPLACE RESOURCE MONITOR D2_MONTHLY_MONITOR
+      WITH CREDIT_QUOTA = 100
+      FREQUENCY = MONTHLY
+      START_TIMESTAMP = IMMEDIATELY
+      TRIGGERS
+        ON 75 PERCENT DO NOTIFY
+        ON 90 PERCENT DO NOTIFY
+        ON 100 PERCENT DO SUSPEND;
+
+    ALTER WAREHOUSE CERTIFICATION_WH
+      SET RESOURCE_MONITOR = D2_MONTHLY_MONITOR;
+
+    SHOW RESOURCE MONITORS;
+    DESCRIBE RESOURCE MONITOR D2_MONTHLY_MONITOR;
+
+- NOTIFY sends a notification and does not suspend the warehouse.
+- SUSPEND lets running statements finish before suspension.
+- SUSPEND_IMMEDIATE cancels running statements.
+- Resource monitors can be assigned at account or warehouse level. Only ACCOUNTADMIN can create them.
+- Resource monitors focus on warehouse credit consumption. Snowflake Budgets provide broader monitoring for supported services, including serverless and AI services.
+- A monitor must be assigned to the account or warehouse to apply.
+
+### 17.2 Replication
+
+Replication copies supported Snowflake objects from a source account to a target account. A secondary replica is normally read-only until promoted. Replication is performed through refreshes, not assumed to be synchronous.
+
+- A replication group provides replication of supported objects.
+- A failover group additionally supports promotion of the secondary group to primary.
+- Database and share replication are available across editions.
+- Failover groups and replication of broader account objects require Business Critical Edition or higher.
+- Replication availability depends on supported source/target regions, cloud platforms, organization configuration, object types and privileges.
+
+Illustrative source-account example; requires a properly enabled second account and valid identifiers:
+
+    CREATE FAILOVER GROUP D2_PRODUCTION_FG
+      OBJECT_TYPES = USERS, ROLES, WAREHOUSES, RESOURCE MONITORS, DATABASES
+      ALLOWED_DATABASES = DOMAIN2_DB
+      ALLOWED_ACCOUNTS = MYORG.DR_ACCOUNT
+      REPLICATION_SCHEDULE = '10 MINUTE';
+
+Target-account replica and refresh:
+
+    CREATE FAILOVER GROUP D2_PRODUCTION_FG
+      AS REPLICA OF MYORG.PRIMARY_ACCOUNT.D2_PRODUCTION_FG;
+
+    ALTER FAILOVER GROUP D2_PRODUCTION_FG REFRESH;
+    SHOW FAILOVER GROUPS;
+
+These are architecture examples only; do not run placeholders in a single-account lab.
+
+### 17.3 Failover and failback
+
+- Failover: promote the secondary failover group to primary, typically during a disaster or planned transition.
+- Failback: after recovery, synchronize the intended primary environment and deliberately return production to it.
+- The secondary's recovery point depends on its most recent successful refresh; it may not contain the latest source transactions.
+- Promotion requires appropriate privileges and must be planned around refresh state and application connection changes.
+
+Promotion example, run in the target account with the required FAILOVER privilege:
+
+    ALTER FAILOVER GROUP D2_PRODUCTION_FG PRIMARY;
+
+### 17.4 Cost and recovery feature distinctions
+
+| Feature | Main purpose |
+|---|---|
+| Resource monitor | Warehouse credit monitoring and threshold actions |
+| Snowflake Budget | Broader cost monitoring for supported services |
+| Time Travel | Customer-accessible historical data recovery within retention |
+| Fail-safe | Snowflake-assisted recovery after Time Travel for eligible permanent data |
+| Replication | Maintain supported copies in another account |
+| Failover | Promote a secondary to primary |
+| Failback | Return operations to the preferred primary after recovery |
+
+### 17.5 Snowsight and SnowSQL lab record
+
+Single-account resource monitor lab was provided:
+
+    CREATE WAREHOUSE IF NOT EXISTS D2_COST_LAB_WH
+      WAREHOUSE_SIZE = 'XSMALL'
+      AUTO_SUSPEND = 60
+      AUTO_RESUME = TRUE
+      INITIALLY_SUSPENDED = TRUE;
+
+    CREATE OR REPLACE RESOURCE MONITOR D2_COST_LAB_MONITOR
+      WITH CREDIT_QUOTA = 20
+      FREQUENCY = MONTHLY
+      START_TIMESTAMP = IMMEDIATELY
+      TRIGGERS ON 50 PERCENT DO NOTIFY;
+
+    ALTER WAREHOUSE D2_COST_LAB_WH
+      SET RESOURCE_MONITOR = D2_COST_LAB_MONITOR;
+
+    SHOW RESOURCE MONITORS;
+    DESCRIBE RESOURCE MONITOR D2_COST_LAB_MONITOR;
+
+The lab instructions covered Snowsight and SnowSQL. Learner submitted the assessment but did not explicitly confirm that the lab SQL was executed. Replication/failover lab is an inspection/architecture exercise unless a second account is available.
+
+### 17.6 Assessment result and correction
+
+Submitted answers:
+- Q1 B, Q2 B, Q3 C, Q4 A, Q5 A/B/C, Q6 B, Q7 B, Q8 B, Q9 B, Q10 A/B/C.
+
+Correct answers:
+- Q1 B, Q2 B, Q3 C, Q4 B, Q5 A/B, Q6 B, Q7 B, Q8 A, Q9 B, Q10 A/B.
+
+**Verified score: 7/10 (70%).** The earlier conversational score of 6/10 was a counting error; the correct score is 7/10. Missed concepts: the action of SUSPEND (Q4), replication capabilities available across editions (Q5), failover promotion command (Q8), and failback statements (Q10). The 90% pass gate has not been met. Focused remediation and a fresh assessment are still required.
+
+## 18. Supplementary lesson — Object Dependencies, Lineage and DDL Auditing
+
+This is useful operational knowledge and is labelled supplementary until verified against the detailed current COF-C03 study guide. Do not treat it as a separately confirmed exam objective.
+
+### 18.1 Dependency direction
+
+If a view reads a table:
+- The table is the referenced object.
+- The view is the referencing object.
+
+Example:
+
+    CREATE OR REPLACE VIEW D2_CUSTOMER_EMAILS AS
+    SELECT CUSTOMER_ID, EMAIL
+    FROM CUSTOMERS;
+
+Conceptual lineage:
+
+    CUSTOMERS (referenced/source)
+           |
+           v
+    D2_CUSTOMER_EMAILS (referencing/dependent view)
+
+### 18.2 OBJECT_DEPENDENCIES
+
+SNOWFLAKE.ACCOUNT_USAGE.OBJECT_DEPENDENCIES reports supported object dependency relationships. Important fields include referenced and referencing database/schema/object names and domains, plus DEPENDENCY_TYPE.
+
+Dependency type concepts:
+- BY_NAME: relationship based on object name.
+- BY_ID: relationship based on internal object ID.
+- BY_NAME_AND_ID: relationship uses both name and ID.
+
+Example impact-analysis query:
+
+    SELECT
+      REFERENCED_OBJECT_NAME,
+      REFERENCED_OBJECT_DOMAIN,
+      REFERENCING_OBJECT_NAME,
+      REFERENCING_OBJECT_DOMAIN,
+      DEPENDENCY_TYPE
+    FROM SNOWFLAKE.ACCOUNT_USAGE.OBJECT_DEPENDENCIES
+    WHERE REFERENCED_DATABASE = 'DOMAIN2_DB'
+      AND REFERENCED_SCHEMA = 'ADMIN_LAB'
+      AND REFERENCED_OBJECT_NAME = 'D2_LINEAGE_CUSTOMERS';
+
+Limitations:
+- Account Usage has ingestion latency; the dependency view can take up to three hours to reflect changes.
+- Not every possible object relationship is tracked.
+- CTAS and DML data movement do not automatically create a dependency record merely because data was copied.
+
+### 18.3 DDL auditing
+
+DDL includes object-definition operations such as CREATE, ALTER, DROP, and supported object replacement operations.
+
+Use QUERY_HISTORY to investigate who ran a DDL statement and when:
+
+    SELECT
+      QUERY_ID, QUERY_TYPE, USER_NAME, ROLE_NAME,
+      START_TIME, QUERY_TEXT
+    FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+    WHERE QUERY_TEXT ILIKE '%D2_DDL_AUDIT_TEST%'
+    ORDER BY START_TIME DESC;
+
+Use ACCESS_HISTORY for recorded data access and modifications, including supported DDL modification details:
+
+    SELECT
+      QUERY_ID, QUERY_START_TIME, USER_NAME,
+      DIRECT_OBJECTS_ACCESSED, BASE_OBJECTS_ACCESSED,
+      OBJECTS_MODIFIED, OBJECT_MODIFIED_BY_DDL
+    FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY
+    ORDER BY QUERY_START_TIME DESC
+    LIMIT 100;
+
+Distinguish:
+- QUERY_HISTORY: SQL execution record.
+- ACCESS_HISTORY: recorded data access and modification lineage.
+- OBJECT_DEPENDENCIES: supported object-to-object dependency relationships.
+- LOGIN_HISTORY: authentication events.
+
+ACCESS_HISTORY requires Enterprise Edition or higher and is not a universal record of every query or failed statement.
+
+### 18.4 Snowsight and SnowSQL lab
+
+The lesson provided a lab to create a source table, dependent views, inspect OBJECT_DEPENDENCIES, execute CREATE/ALTER/DROP statements, and query QUERY_HISTORY and ACCESS_HISTORY. The lab was provided for both Snowsight and SnowSQL. Execution was not confirmed.
+
+### 18.5 Knowledge-check status
+
+Three questions were presented:
+1. Identify the referencing object when a view references a table.
+2. Identify the view for supported object dependency analysis.
+3. Identify the history view to find the user and SQL statement that dropped a table.
+
+Learner requested to move to the next topic without submitting answers. **Assessment pending; no score recorded.**
+
+## 19. Domain 2 checkpoint — current status
+
+| Area | Latest status |
+|---|---|
+| Original eight planned topics | All eight topic-level gates passed |
+| Resource monitors / replication / failover | 7/10 (70%); remediation and fresh retest pending |
+| Object dependencies / DDL auditing | Lesson delivered; 3-question check pending |
+| Domain 2 final assessment | Not taken |
+| Snowsight/SnowSQL lab execution for new gap lessons | Provided; execution not confirmed |
+| Official detailed objective cross-check | Still required before claiming exact objective coverage |
+
+**Domain 2 is not yet certified as passed or closed.** This checkpoint preserves everything completed so far without falsely marking the two gap lessons or final domain assessment as passed. The next completion steps are remediation and a fresh assessment for replication/resource monitors, the object-dependency knowledge check, official study-guide objective validation, and then a fresh mixed Domain 2 assessment with a 90% minimum.
