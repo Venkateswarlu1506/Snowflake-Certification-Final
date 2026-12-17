@@ -2173,7 +2173,7 @@ Score: **9/10 (90%)**. Only Q3 was incorrect; learner selected B (OWNERSHIP), wh
 | Initial quiz | 2/5 (40%) | Remediated |
 | Focused remediation | 5/5 (100%) | Passed |
 | Fresh assessment | 9/10 (90%) | Passed |
-| Lab | Lesson and SQL lab provided; execution not yet confirmed | Pending confirmation |
+| Lab | Learner confirmed provider-side lab completed | Complete |
 | Topic completion gate | Fresh assessment meets 90% threshold | Passed |
 
 **Topic 7 knowledge gate passed.** Domain 2 remains in progress until remaining topics and the domain-end assessment are completed.
